@@ -11,7 +11,9 @@ import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
 import LaporanPortofolio from './pages/LaporanPortofolio.jsx'
 import DokumenSesi from './pages/DokumenSesi.jsx'
 import RencanaSesi from './pages/RencanaSesi.jsx'
+import RiwayatSemua from './pages/RiwayatSemua.jsx'
 import { supabase, cekMasaLogin } from './supabase.js'
+import { useTemaAktif } from './lib/tema.js'
 
 // Dibaca sebelum Supabase menghapus #hash dari URL.
 // Tautan email baru membawa #token_hash=…; itu ditangani halaman tukar-token, bukan sesi pemulihan lama.
@@ -42,7 +44,7 @@ export default function App() {
     return () => { sub.subscription.unsubscribe(); clearInterval(jam); document.removeEventListener('visibilitychange', saatTampil) }
   }, [])
 
-  const tema = path.startsWith('/host') ? 'dark' : 'light'
+  const tema = useTemaAktif()
   useEffect(() => {
     document.documentElement.dataset.theme = tema
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'dark' ? '#0B1220' : '#F6F8FB')
@@ -60,6 +62,7 @@ export default function App() {
   else if ((mm = path.match(/^\/host\/laporan\/([0-9a-f-]{36})$/))) el = <LaporanPortofolio sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/rencana\/([0-9a-f-]{36})$/))) el = <RencanaSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/dokumen\/([0-9a-f-]{36})$/))) el = <DokumenSesi sid={mm[1]} />
+  else if (path === '/host/riwayat') el = <RiwayatSemua />
   else if (path.startsWith('/host')) el = <HostBeranda profil={path === '/host/profil'} halaman={path} />
   else el = <Gabung pinAwal={new URLSearchParams(window.location.search).get('pin') || ''} />
 

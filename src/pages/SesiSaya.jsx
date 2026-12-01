@@ -5,17 +5,18 @@ import { pindah } from '../App.jsx'
 const STATUS = { lobby: 'Menunggu peserta', running: 'Sedang berjalan', reveal: 'Sedang berjalan' }
 const tanggal = (t) => (t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
 
-function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk }) {
+export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, bukaLobi }) {
+  const tersimpan = s.disimpan === 'true' && s.status === 'lobby'
   const judul = s.judul || NAMA_SESI[s.game] || s.game
-  const buka = () => pindah(selesai ? `/host/riwayat/${s.id}` : `/host/${s.id}`)
+  const buka = () => (tersimpan && bukaLobi ? bukaLobi(s) : pindah(selesai ? `/host/riwayat/${s.id}` : `/host/${s.id}`))
   const mau = konfirmasi === s.id
   return (
     <li className={selesai ? 'baris-sesi' : 'sesi-jalan'}>
-      <a href={selesai ? `/host/riwayat/${s.id}` : `/host/${s.id}`} onClick={(e) => { e.preventDefault(); buka() }} className="info-sesi"
+      <a href={selesai ? `/host/riwayat/${s.id}` : tersimpan ? '/host' : `/host/${s.id}`} onClick={(e) => { e.preventDefault(); buka() }} className="info-sesi"
         aria-label={selesai ? `Lihat laporan ${judul}, PIN ${s.pin}` : undefined}>
         <span className="info-teks">
           <span style={{ fontWeight: 800 }}>{judul}</span>
-          <span className="muted" style={{ fontSize: 15 }}>PIN {s.pin} · {tanggal(selesai ? s.ended_at || s.created_at : s.created_at)}{!selesai && ` · ${STATUS[s.status] || s.status}`}</span>
+          <span className="muted" style={{ fontSize: 15 }}>PIN {s.pin} · {tanggal(selesai ? s.ended_at || s.created_at : s.created_at)}{!selesai && ` · ${tersimpan ? 'Tersimpan, belum dibuka' : STATUS[s.status] || s.status}`}</span>
         </span>
         {selesai && <span aria-hidden className="panah">›</span>}
       </a>
@@ -27,7 +28,7 @@ function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk }) {
         </span>
       ) : (
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          {!selesai && <button type="button" className="btn tekan kecil" onClick={buka}>Lanjutkan</button>}
+          {!selesai && <button type="button" className="btn tekan kecil" disabled={sibuk} onClick={buka}>{tersimpan ? 'Buka lobi' : 'Lanjutkan'}</button>}
           {selesai && s.mode_jalan === 'pre_post' && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${s.id}`)}>Evaluasi</button>}
           {selesai && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/dokumen/${s.id}`)}>Dokumen</button>}
           <button type="button" className="btn teks" onClick={() => setKonfirmasi(s.id)} aria-label={`Hapus sesi PIN ${s.pin}`}>Hapus</button>
@@ -39,13 +40,12 @@ function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk }) {
 
 export default function SesiSaya({ user, children }) {
   const [daftar, setDaftar] = useState(null)
-  const [semua, setSemua] = useState(false)
   const [konfirmasi, setKonfirmasi] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [err, setErr] = useState('')
 
   async function muat() {
-    const { data, error } = await supabase.from('sessions').select('id, pin, game, judul, status, created_at, ended_at, mode_jalan')
+    const { data, error } = await supabase.from('sessions').select('id, pin, game, judul, status, created_at, ended_at, mode_jalan, disimpan:rencana->>disimpan')
       .eq('host_id', user.id).order('created_at', { ascending: false }).limit(60)
     if (error) setErr(pesanError(error))
     setDaftar(data || [])
@@ -62,11 +62,26 @@ export default function SesiSaya({ user, children }) {
     try { localStorage.removeItem(`ai_sesi_${id}`); localStorage.removeItem(`ai_paket_${id}`); localStorage.removeItem(`ai_dilema_${id}`) } catch {}
   }
 
+  async function bukaLobi(s) {
+    setSibuk(true); setErr('')
+    try {
+      const { data: row, error } = await supabase.from('sessions').select('rencana').eq('id', s.id).maybeSingle()
+      if (error) throw error
+      const { disimpan, ...sisa } = row?.rencana || {}
+      const { error: e2 } = await supabase.from('sessions').update({ rencana: sisa }).eq('id', s.id)
+      if (e2) throw e2
+      pindah(`/host/${s.id}`)
+    } catch (e) { setErr(pesanError(e)) } finally { setSibuk(false) }
+  }
+
   if (!daftar) return children ? children({ kosong: false }) : null
-  const terbuka = daftar.filter((s) => s.status !== 'ended')
+  const semuaTerbuka = daftar.filter((s) => s.status !== 'ended')
+  const tersimpan = semuaTerbuka.filter((s) => s.disimpan === 'true' && s.status === 'lobby')
+  const terbuka = semuaTerbuka.filter((s) => !tersimpan.includes(s))
   const selesai = daftar.filter((s) => s.status === 'ended')
-  const umum = { konfirmasi, setKonfirmasi, hapus, sibuk }
-  const tampil = semua ? selesai : selesai.slice(0, 5)
+  const umum = { konfirmasi, setKonfirmasi, hapus, sibuk, bukaLobi }
+  const baruDisimpan = new URLSearchParams(window.location.search).get('tersimpan') === '1'
+  const tampil = selesai.slice(0, 3)
   return (
     <>
       {err && <p className="error" role="alert">{err}</p>}
@@ -75,6 +90,13 @@ export default function SesiSaya({ user, children }) {
           <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi selesai</span><span style={{ fontSize: 32, fontWeight: 800 }}>{selesai.length}</span></div>
           <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi pre/post</span><span style={{ fontSize: 32, fontWeight: 800 }}>{selesai.filter((x) => x.mode_jalan === 'pre_post').length}</span></div>
           <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi berjalan</span><span style={{ fontSize: 32, fontWeight: 800 }}>{terbuka.length}</span></div>
+        </section>
+      )}
+      {baruDisimpan && <p role="status" style={{ fontWeight: 700 }}>Sesi tersimpan. Buka lobinya dari daftar "Sesi tersimpan" saat acara akan dimulai.</p>}
+      {tersimpan.length > 0 && (
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <h2 className="label">Sesi tersimpan</h2>
+          <ul className="daftar-sesi">{tersimpan.map((s) => <Baris key={s.id} s={s} {...umum} />)}</ul>
         </section>
       )}
       {terbuka.length > 0 && (
@@ -90,9 +112,9 @@ export default function SesiSaya({ user, children }) {
           {selesai.length ? (
             <>
               <ul className="daftar-sesi">{tampil.map((s) => <Baris key={s.id} s={s} selesai {...umum} />)}</ul>
-              {selesai.length > 5 && (
-                <button type="button" className="btn sekunder kecil" style={{ alignSelf: 'flex-start' }} aria-expanded={semua} onClick={() => setSemua(!semua)}>
-                  {semua ? 'Tampilkan lebih sedikit' : `Lihat semua riwayat (${selesai.length})`}
+              {selesai.length > 3 && (
+                <button type="button" className="btn sekunder kecil" style={{ alignSelf: 'flex-start' }} onClick={() => pindah('/host/riwayat')}>
+                  Lihat semua riwayat ({selesai.length})
                 </button>
               )}
             </>

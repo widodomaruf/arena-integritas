@@ -4,6 +4,7 @@
   --navy: #14284B; --toska: #2CC4B0; --toska-strong: #0B7F73; --kuning: #FFC531; --on-accent: #FFFFFF;
   --salah: #C62828; --benar: #1B7F3B; --info: #0A64D8; --opsi-a: #0B7F73; --opsi-b: #0A64D8; --opsi-c: #FFC531; --opsi-d: #C62828; --focus: #0A64D8;
   --on-a: #FFFFFF; --on-b: #FFFFFF; --on-c: #14284B; --on-d: #FFFFFF;
+  --kuning-teks: #8A5A00;
   --shadow-tombol: 0 1px 2px rgba(20, 40, 75, .14), 0 6px 16px rgba(20, 40, 75, .16);
   --shadow-kartu: 0 1px 2px rgba(20, 40, 75, .06), 0 8px 24px rgba(20, 40, 75, .06);
   --glass: rgba(255, 255, 255, .74); --glass-tepi: rgba(255, 255, 255, .7); --glass-blur: blur(22px) saturate(1.8);
@@ -17,6 +18,7 @@
   --on-a: #0B1220; --on-b: #0B1220; --on-c: #0B1220; --on-d: #0B1220;
   --shadow-tombol: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .35);
   --shadow-kartu: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 8px 24px rgba(0, 0, 0, .3);
+  --kuning-teks: #FFC531;
   --glass: rgba(20, 30, 51, .72); --glass-tepi: rgba(255, 255, 255, .12);
 }
 * { box-sizing: border-box; }
@@ -72,8 +74,8 @@ button { font-family: inherit; }
 .host-soal { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.15; font-weight: 700; }
 .host .opsi { min-height: 96px; font-size: clamp(20px, 2.2vw, 28px); padding: 16px 28px; }
 .host .opsi-grid.dua { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.timer { flex: none; width: 112px; height: 112px; border-radius: 50%; border: 10px solid var(--kuning); display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800; color: var(--kuning); }
-.pin-besar { font-size: clamp(72px, 11vw, 140px); line-height: 1; font-weight: 800; letter-spacing: .04em; color: var(--kuning); }
+.timer { flex: none; width: 112px; height: 112px; border-radius: 50%; border: 10px solid var(--kuning); display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800; color: var(--kuning-teks); }
+.pin-besar { font-size: clamp(72px, 11vw, 140px); line-height: 1; font-weight: 800; letter-spacing: .04em; color: var(--kuning-teks); }
 .baris-skor { display: flex; align-items: center; gap: 20px; padding: 14px 24px; border-radius: var(--radius-md); background: var(--surface); font-size: 24px; font-weight: 700; }
 .baris-skor.juara { background: var(--kuning); color: #0E1A30; font-weight: 800; }
 .bar { flex: 1; height: 40px; border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }

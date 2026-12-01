@@ -1,3 +1,4 @@
+import TombolTema from '../components/TombolTema.jsx'
 import { Kredit } from '../components/Kredit.jsx'
 import { TombolInstal } from '../components/Instal.jsx'
 import { useRef, useState } from 'react'
@@ -40,6 +41,7 @@ export default function Gabung({ pinAwal }) {
 
   return (
     <div className="halaman" ref={akar}>
+      <div style={{ position: 'absolute', top: 12, right: 12 }}><TombolTema /></div>
       <main className="hp" style={{ paddingTop: 48 }}>
         <div data-masuk style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
           <h1 style={{ margin: 0 }}><img src="/logo-arnitas.svg" alt="Arnitas" width="218" height="54" /></h1>

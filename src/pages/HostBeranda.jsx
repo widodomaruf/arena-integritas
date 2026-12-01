@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useMasuk } from '../lib/animasi.jsx'
 import { supabase, GAMES, pesanError } from '../supabase.js'
 import { pindah } from '../App.jsx'
+import TombolTema from '../components/TombolTema.jsx'
+import { useTemaAktif } from '../lib/tema.js'
 import { useTurnstile, PESAN_VERIFIKASI_BELUM } from '../components/Turnstile.jsx'
 
 export default function HostBeranda({ profil, halaman }) {
@@ -66,10 +68,10 @@ function Kepala({ kanan }) {
     <header data-masuk className="host-header">
       <a href="/host" className="brand" aria-label="Arnitas, kembali ke dashboard fasilitator" style={{ color: 'inherit', textDecoration: 'none' }}
         onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); pindah('/host') }}>
-        <img src="/logo-arnitas-on-dark.svg" alt="" style={{ width: 178, height: 44 }} />
+        <img src={useTemaAktif() === 'dark' ? '/logo-arnitas-on-dark.svg' : '/logo-arnitas.svg'} alt="" style={{ width: 178, height: 44 }} />
         <span className="muted" style={{ fontSize: 14, fontWeight: 700, borderLeft: '2px solid var(--line)', paddingLeft: 14 }}>Ruang fasilitator</span>
       </a>
-      {kanan}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}><TombolTema />{kanan}</div>
     </header>
   )
 }

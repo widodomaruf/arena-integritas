@@ -220,7 +220,7 @@ export default function BuatSesi({ user }) {
     }
   }
 
-  async function buat() {
+  async function buat(simpanDulu = false) {
     const r = rancang()
     if (!r) return
     const { gameSesi, judulPaket } = r
@@ -231,7 +231,7 @@ export default function BuatSesi({ user }) {
       if (error) throw error
       const judulSesi = judulPaket || (gameSesi === 'dilema' ? cerita.find((c) => c.id === skenario)?.judul : '') || NAMA_SESI[gameSesi]
       const { error: e2 } = await supabase.from('sessions').update({
-        durasi_detik: detikSoal, judul: judulSesi, soal_ids: ids, mode_jalan: modeJalan, survei_aktif: survei, rencana: susunRencana(),
+        durasi_detik: detikSoal, judul: judulSesi, soal_ids: ids, mode_jalan: modeJalan, survei_aktif: survei, rencana: simpanDulu ? { ...susunRencana(), disimpan: true } : susunRencana(),
       }).eq('id', data.id)
       if (e2) throw e2
       if (modeJalan === 'pre_post') {
@@ -240,7 +240,7 @@ export default function BuatSesi({ user }) {
       }
       simpan(`ai_sesi_${data.id}`, JSON.stringify(ids))
       if (judulPaket) simpan(`ai_paket_${data.id}`, judulPaket)
-      pindah(`/host/${data.id}`)
+      pindah(simpanDulu ? '/host?tersimpan=1' : `/host/${data.id}`)
     } catch (e) { setErr(pesanError(e)) } finally { setSibuk(false) }
   }
 
@@ -494,7 +494,10 @@ export default function BuatSesi({ user }) {
         </button>
         {maju
           ? <button type="button" className="btn tekan" disabled={lanjutMati} onClick={() => (langkah === 2 ? keTinjau() : setLangkah(langkah + 1))}>Lanjut</button>
-          : <button type="button" className="btn tekan" disabled={!bank || sibuk} onClick={buat}>{sibuk ? 'Membuat…' : 'Buka lobi'}</button>}
+          : (<>
+              <button type="button" className="btn tekan" disabled={!bank || sibuk} onClick={() => buat(false)}>{sibuk ? 'Membuat…' : 'Buka lobi sekarang'}</button>
+              <button type="button" className="btn sekunder" disabled={!bank || sibuk} onClick={() => buat(true)}>Simpan sesi, buka nanti</button>
+            </>)}
         {maju && lanjutMati && langkah === 3 && <span className="muted" style={{ fontSize: 15 }}>Centang persetujuan dulu.</span>}
         {maju && lanjutMati && langkah === 2 && <span className="muted" style={{ fontSize: 15 }}>{mode === 'paket' ? 'Pilih satu paket dulu.' : 'Pilih permainan dulu.'}</span>}
       </div>
