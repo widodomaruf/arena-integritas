@@ -10,7 +10,7 @@ import LaporanSesi from './pages/LaporanSesi.jsx'
 import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
 import LaporanPortofolio from './pages/LaporanPortofolio.jsx'
 import DokumenSesi from './pages/DokumenSesi.jsx'
-import { supabase } from './supabase.js'
+import { supabase, cekMasaLogin } from './supabase.js'
 
 // Dibaca sebelum Supabase menghapus #hash dari URL.
 // Tautan email baru membawa #token_hash=…; itu ditangani halaman tukar-token, bukan sesi pemulihan lama.
@@ -32,8 +32,13 @@ export default function App() {
   // Tautan ganti kata sandi dari email bisa mendarat di halaman mana pun; arahkan ke formulir kata sandi baru.
   useEffect(() => {
     if (DARI_TAUTAN_PEMULIHAN) pindah('/host/atur-sandi')
+    const periksa = () => { cekMasaLogin().then((habis) => { if (habis && window.location.pathname.startsWith('/host')) pindah('/host') }).catch(() => {}) }
+    periksa()
+    const jam = setInterval(periksa, 5 * 60 * 1000)
+    const saatTampil = () => { if (document.visibilityState === 'visible') periksa() }
+    document.addEventListener('visibilitychange', saatTampil)
     const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') pindah('/host/atur-sandi') })
-    return () => sub.subscription.unsubscribe()
+    return () => { sub.subscription.unsubscribe(); clearInterval(jam); document.removeEventListener('visibilitychange', saatTampil) }
   }, [])
 
   const tema = path.startsWith('/host') ? 'dark' : 'light'

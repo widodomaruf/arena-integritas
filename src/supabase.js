@@ -81,3 +81,15 @@ export function estimasiSesi(daftar, detikPilihan) {
   const soal = daftar.filter((q) => q.game !== 'dilema' || String(q.payload?.node || '').startsWith('N')).length
   return { soal, menit: Math.max(1, Math.round(detik / 60)) }
 }
+
+// Fasilitator harus masuk lagi setelah batas ini, dihitung dari login terakhir (bukan dari token yang diperbarui otomatis).
+export const BATAS_LOGIN_JAM = 1
+/** Keluarkan akun fasilitator yang loginnya sudah melewati batas. Peserta anonim tidak disentuh. */
+export async function cekMasaLogin() {
+  const { data } = await supabase.auth.getSession()
+  const u = data.session?.user
+  if (!u || u.is_anonymous || !u.last_sign_in_at) return false
+  if (Date.now() - new Date(u.last_sign_in_at).getTime() <= BATAS_LOGIN_JAM * 3600 * 1000) return false
+  await supabase.auth.signOut()
+  return true
+}
