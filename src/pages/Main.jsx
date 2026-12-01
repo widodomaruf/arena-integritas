@@ -4,6 +4,7 @@ import { supabase, pesanError, GAMES, NAMA_SESI, durasiEfektif } from '../supaba
 import { pindah } from '../App.jsx'
 import { daftarOpsi, TombolOpsi, Ikon, useSisaWaktu } from '../components/Opsi.jsx'
 import { PilihJanggal, SusunUrutan, urutanBenar, tandaEfek } from '../components/MiniGames.jsx'
+import { HasilPrePost, Survei } from '../components/AkhirPeserta.jsx'
 
 const angka = (n) => (n ?? 0).toLocaleString('id-ID')
 
@@ -17,6 +18,7 @@ export default function Main({ sid }) {
   const [peringkat, setPeringkat] = useState(null)
   const [err, setErr] = useState('')
   const [kirim, setKirim] = useState(false)
+  const [layarAkhir, setLayarAkhir] = useState(null)
   const qid = useRef(null)
 
   async function muatSesi() {
@@ -51,7 +53,8 @@ export default function Main({ sid }) {
   // Soal baru ditayangkan
   useEffect(() => {
     const id = sesi?.current_question_id
-    if (!id || id === qid.current) return
+    if (!id) { qid.current = null; return }
+    if (id === qid.current) return
     qid.current = id
     setJawab(null); setReveal(null); setErr('')
     ;(async () => {
@@ -59,11 +62,11 @@ export default function Main({ sid }) {
       setQ(data)
       setDiterima(Date.now()) // timer tampilan; batas waktu sebenarnya dijaga server
       if (saya) {
-        const { data: a } = await supabase.from('answers').select('jawaban, benar, poin').eq('question_id', id).eq('player_id', saya.id).maybeSingle()
+        const { data: a } = await supabase.from('answers').select('jawaban, benar, poin').eq('question_id', id).eq('player_id', saya.id).eq('tahap', sesi.tahap || 'main').maybeSingle()
         if (a) setJawab({ ...a.jawaban, benar: a.benar, poin: a.poin })
       }
     })()
-  }, [sesi?.current_question_id, saya?.id])
+  }, [sesi?.current_question_id, saya?.id, sesi?.tahap])
 
   // Jawaban dibuka / sesi selesai
   useEffect(() => {
@@ -97,18 +100,29 @@ export default function Main({ sid }) {
 
   if (!sesi || !saya) return <Layar><p className="muted" style={{ margin: 'auto' }}>Memuat…</p></Layar>
 
+  const uji = sesi.tahap === 'pre' || sesi.tahap === 'post'
+  const prepost = sesi.mode_jalan === 'pre_post'
+  const bisaSurvei = !!sesi.survei_aktif && !saya.survei_at
+
   const footer = (
     <footer style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700 }} className="muted">
-      <span>{saya.nama}</span><span>Skor <b style={{ color: 'var(--ink)' }}>{angka(saya.skor)}</b></span>
+      <span>{saya.nama}</span>{uji ? <span>{sesi.tahap === 'pre' ? 'Pre-test' : 'Post-test'}</span> : <span>Skor <b style={{ color: 'var(--ink)' }}>{angka(saya.skor)}</b></span>}
     </footer>
   )
 
   if (sesi.status === 'ended') {
+    const tahapAkhir = layarAkhir || (prepost ? 'hasil' : bisaSurvei ? 'survei' : 'selesai')
+    if (tahapAkhir === 'hasil') {
+      return <Layar tengah><HasilPrePost sid={sid} bisaSurvei={bisaSurvei} onLanjut={(lewati) => setLayarAkhir(bisaSurvei && !lewati ? 'survei' : 'selesai')} /></Layar>
+    }
+    if (tahapAkhir === 'survei') {
+      return <Layar tengah><Survei sid={sid} onSelesai={() => setSaya((s) => ({ ...s, survei_at: new Date().toISOString() }))} /></Layar>
+    }
     return (
       <Layar tengah>
         <img src="/bening-senang.svg" alt="Bening senang" width="180" height="180" />
         <h1 style={{ fontSize: 28, fontWeight: 800 }}>Permainan selesai!</h1>
-        {sesi.game !== 'dilema' && (
+        {sesi.game !== 'dilema' && !prepost && (
           <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
             <span className="label">Skor akhir</span>
             <AngkaNaik nilai={saya.skor} style={{ fontSize: 40, fontWeight: 800 }} />
@@ -126,7 +140,7 @@ export default function Main({ sid }) {
       <Layar tengah>
         <img src="/bening-mikir.svg" alt="Bening menunggu" width="160" height="160" />
         <h1 style={{ fontSize: 26, fontWeight: 800 }}>Kamu sudah masuk, {saya.nama}!</h1>
-        <p className="muted" style={{ fontWeight: 700 }}>Lihat namamu di layar depan. {NAMA_SESI[sesi.game]} mulai saat fasilitator siap.</p>
+        <p className="muted" style={{ fontWeight: 700 }}>Lihat namamu di layar depan. {prepost ? (sesi.tahap === 'pre' ? 'Pre-test' : sesi.tahap === 'post' ? 'Post-test' : NAMA_SESI[sesi.game]) : NAMA_SESI[sesi.game]} mulai saat fasilitator siap.</p>
         {footer}
       </Layar>
     )
@@ -150,6 +164,16 @@ export default function Main({ sid }) {
     )
   }
 
+  if (sesi.status === 'reveal' && uji) {
+    return (
+      <Layar tengah>
+        <img src="/bening-mikir.svg" alt="" width="150" height="150" />
+        <h1 style={{ fontSize: 24, fontWeight: 800 }}>{jawab ? 'Jawabanmu tercatat' : 'Soal ini terlewat'}</h1>
+        <p className="muted" style={{ fontWeight: 700 }}>Ini {sesi.tahap === 'pre' ? 'pre-test' : 'post-test'}: kunci tidak ditampilkan. Tunggu soal berikutnya.</p>
+        {footer}
+      </Layar>
+    )
+  }
   if (sesi.status === 'reveal') return <Layar tengah><HasilPeserta q={q} jawab={jawab} reveal={reveal} peringkat={peringkat} /></Layar>
 
   // status running
@@ -158,7 +182,7 @@ export default function Main({ sid }) {
       <Layar tengah>
         <img src="/bening-mikir.svg" alt="" width="150" height="150" />
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>{jawab ? (q.game === 'dilema' ? 'Pilihanmu tercatat!' : 'Jawaban terkirim!') : 'Waktu habis'}</h1>
-        <p className="muted" style={{ fontWeight: 700 }}>{q.game === 'dilema' ? 'Tunggu hasil suara terbanyak di layar depan.' : 'Tunggu pembahasan di layar depan.'}</p>
+        <p className="muted" style={{ fontWeight: 700 }}>{q.game === 'dilema' ? 'Tunggu hasil suara terbanyak di layar depan.' : uji ? 'Tunggu soal berikutnya.' : 'Tunggu pembahasan di layar depan.'}</p>
         {footer}
       </Layar>
     )

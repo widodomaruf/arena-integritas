@@ -60,8 +60,13 @@ export default function HostSesi({ sid }) {
 
   useEffect(() => { if (sesi?.pin) QRCode.toDataURL(urlGabung, { margin: 1, width: 480, color: { dark: '#14284B', light: '#FFFFFF' } }).then(setQr) }, [sesi?.pin])
 
-  const idx = soal.findIndex((q) => q.id === sesi?.current_question_id)
-  const q = idx >= 0 ? soal[idx] : null
+  const prepost = sesi?.mode_jalan === 'pre_post'
+  const uji = prepost && (sesi?.tahap === 'pre' || sesi?.tahap === 'post')
+  const NAMA_UJI = { pre: 'Pre-test', post: 'Post-test' }
+  // Pre-test dan post-test memakai soal pilihan yang sama (maksimal 6 pertama).
+  const daftar = uji ? soal.filter((x) => x.game !== 'dilema').slice(0, 6) : soal
+  const idx = daftar.findIndex((q) => q.id === sesi?.current_question_id)
+  const q = idx >= 0 ? daftar[idx] : null
   const dilema = sesi?.game === 'dilema'
 
   // Musik latar: ceria di lobi, tegang saat soal tayang, sorak saat hasil dibuka.
@@ -83,7 +88,8 @@ export default function HostSesi({ sid }) {
     catch (e) { setErr(pesanError(e)) } finally { setSibuk(false) }
   }
   const tayangId = (id) => { setTampilSkor(false); return aksi(() => supabase.rpc('host_show_question', { p_session: sid, p_question: id })) }
-  const tayang = (i) => tayangId(soal[i].id)
+  const tayang = (i) => tayangId(daftar[i].id)
+  const setTahap = (t) => { setTampilSkor(false); return aksi(() => supabase.rpc('host_set_tahap', { p_session: sid, p_tahap: t })) }
   const buka = () => aksi(() => supabase.rpc('host_set_status', { p_session: sid, p_status: 'reveal' }))
   const selesai = () => aksi(() => supabase.rpc('host_set_status', { p_session: sid, p_status: 'ended' }))
 
@@ -110,7 +116,8 @@ export default function HostSesi({ sid }) {
   if (!sesi) return <div className="host"><p className="muted">Memuat…</p></div>
 
   const label = sesi.status === 'lobby' || !q
-    ? NAMA_SESI[sesi.game]
+    ? (uji ? NAMA_UJI[sesi.tahap] : NAMA_SESI[sesi.game])
+    : uji ? `${NAMA_UJI[sesi.tahap]} · Soal ${idx + 1} dari ${daftar.length}`
     : dilema ? `${q.payload?.judul} · ${q.payload?.akhir ? 'Akhir cerita' : `Babak ${alur.length + 1}`}` : `Soal ${idx + 1} dari ${soal.length}`
 
   const kepala = (
@@ -135,7 +142,9 @@ export default function HostSesi({ sid }) {
   const aksiAkhir = (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
       <button className="btn sekunder kecil" onClick={() => pindah('/host')}>Kembali ke ruang fasilitator</button>
-      <button className="btn tekan" onClick={() => pindah(`/host/riwayat/${sid}`)}>Lihat laporan &amp; cetak PDF</button>
+      <button className="btn sekunder kecil" onClick={() => pindah(`/host/riwayat/${sid}`)}>Laporan cetak</button>
+      <button className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${sid}`)}>Evaluasi sesi</button>
+      <button className="btn tekan" onClick={() => pindah(`/host/dokumen/${sid}`)}>Dokumen portofolio</button>
     </div>
   )
 
@@ -161,7 +170,7 @@ export default function HostSesi({ sid }) {
             {pemain.length === 0 && <span className="muted" style={{ fontWeight: 700 }}>Menunggu peserta bergabung…</span>}
             {pemain.map((p) => <span key={p.id} className="chip">{p.nama}</span>)}
           </div>
-          <button className="btn tekan" disabled={sibuk || soal.length === 0 || pemain.length === 0} onClick={mulai}>Mulai</button>
+          <button className="btn tekan" disabled={sibuk || daftar.length === 0 || pemain.length === 0} onClick={mulai}>{uji ? `Mulai ${NAMA_UJI[sesi.tahap].toLowerCase()}` : prepost ? 'Mulai permainan' : 'Mulai'}</button>
         </footer>
       </>
     )
@@ -169,15 +178,22 @@ export default function HostSesi({ sid }) {
     isi = <AkhirCerita q={q} alur={alur} indeks={indeks} aksi={<button className="btn tekan" disabled={sibuk} onClick={selesai}>Tutup cerita</button>} />
   } else if (sesi.status === 'running' && q) {
     isi = <SoalTayang key={q.id} q={q} durasi={durasiEfektif(q, sesi)} sid={sid} totalPemain={pemain.length} onHabis={buka} sibuk={sibuk} />
+  } else if (uji && sesi.status === 'reveal' && q) {
+    const terakhirUji = idx >= daftar.length - 1
+    isi = <TahapUji key={q.id} q={q} sid={sid} tahap={sesi.tahap} idx={idx} total={daftar.length} totalPemain={pemain.length} sibuk={sibuk}
+      aksi={<button className="btn tekan" disabled={sibuk} onClick={() => (!terakhirUji ? tayang(idx + 1) : sesi.tahap === 'pre' ? setTahap('main') : selesai())}>
+        {!terakhirUji ? 'Soal berikutnya' : sesi.tahap === 'pre' ? 'Selesai pre-test' : 'Selesai post-test'}</button>} />
   } else if (sesi.status === 'reveal' && q && !tampilSkor) {
     isi = <Pembahasan key={q.id} q={q} sid={sid} sibuk={sibuk} onLanjut={() => setTampilSkor(true)} onLanjutCerita={lanjutCerita} />
   } else if (sesi.status === 'reveal' && q && tampilSkor) {
     const terakhir = idx >= soal.length - 1
     isi = <PapanSkor pemain={pemain} judul="Papan Skor" aksi={
-      <button className="btn tekan" disabled={sibuk} onClick={() => (terakhir ? selesai() : tayang(idx + 1))}>{terakhir ? 'Lihat juara' : 'Soal berikutnya'}</button>
+      <button className="btn tekan" disabled={sibuk} onClick={() => (terakhir ? (prepost ? setTahap('post') : selesai()) : tayang(idx + 1))}>{terakhir ? (prepost ? 'Lanjut ke post-test' : 'Lihat juara') : 'Soal berikutnya'}</button>
     } />
   } else if (dilema) {
     isi = <AkhirCerita q={q} alur={alur} indeks={indeks} aksi={aksiAkhir} />
+  } else if (prepost) {
+    isi = <SelesaiPrePost sid={sid} sesi={sesi} jumlah={pemain.length} aksi={aksiAkhir} />
   } else {
     isi = <PapanSkor pemain={pemain} judul="Juara Arnitas" akhir aksi={aksiAkhir} />
   }
@@ -185,6 +201,7 @@ export default function HostSesi({ sid }) {
   return (
     <div className="host">
       {kepala}
+      {prepost && <JalurTahap tahap={sesi.tahap} status={sesi.status} survei={sesi.survei_aktif} />}
       {isi}
       {err && <p className="error" role="alert">{err}</p>}
     </div>
@@ -423,5 +440,55 @@ function PapanSkor({ pemain, judul, aksi, akhir }) {
       </main>
       <footer style={{ display: 'flex', justifyContent: 'flex-end' }}>{aksi}</footer>
     </>
+  )
+}
+
+
+const JALUR = ['Lobi', 'Pre-test', 'Permainan', 'Post-test', 'Survei', 'Selesai']
+function JalurTahap({ tahap, status, survei }) {
+  const i = status === 'ended' ? (survei ? 4 : 5) : tahap === 'pre' ? (status === 'lobby' ? 0 : 1) : tahap === 'main' ? 2 : 3
+  return (
+    <ol aria-label="Tahap sesi" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', listStyle: 'none', padding: 0, margin: 0 }}>
+      {JALUR.map((n, k) => (
+        <li key={n} aria-current={k === i ? 'step' : undefined} style={{ padding: '6px 16px', borderRadius: 999, fontWeight: 800, fontSize: 16,
+          background: k === i ? 'var(--kuning, #FFC531)' : k < i ? 'var(--toska)' : 'transparent', color: k === i || k < i ? '#0E1A30' : 'inherit', border: k > i ? '2px solid var(--line)' : '2px solid transparent' }}>{n}</li>
+      ))}
+    </ol>
+  )
+}
+
+/** Layar proyektor saat pre-test atau post-test: tanpa kunci dan tanpa skor. */
+function TahapUji({ q, sid, tahap, idx, total, totalPemain, aksi }) {
+  const [masuk, setMasuk] = useState(null)
+  useEffect(() => {
+    supabase.from('answers').select('id', { count: 'exact', head: true }).eq('session_id', sid).eq('question_id', q.id).eq('tahap', tahap)
+      .then(({ count }) => setMasuk(count ?? 0))
+  }, [q.id, sid, tahap])
+  return (
+    <main style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+      <span className="label" style={{ fontSize: 20 }}>{tahap === 'pre' ? 'Pre-test' : 'Post-test'} · soal {idx + 1} dari {total}</span>
+      <h1 style={{ fontSize: 'clamp(28px, 4vw, 52px)', fontWeight: 800 }}>Jawaban soal ini sudah terkumpul</h1>
+      <p className="muted" style={{ fontSize: 24, fontWeight: 700 }}>{masuk == null ? 'Menghitung…' : `${masuk} dari ${totalPemain} peserta menjawab.`} Kunci tidak ditampilkan.</p>
+      <div>{aksi}</div>
+    </main>
+  )
+}
+
+function SelesaiPrePost({ sid, sesi, jumlah, aksi }) {
+  const [sudah, setSudah] = useState(null)
+  useEffect(() => {
+    if (!sesi.survei_aktif) return
+    const muat = () => supabase.from('players').select('id', { count: 'exact', head: true }).eq('session_id', sid).not('survei_at', 'is', null).then(({ count }) => setSudah(count ?? 0))
+    muat(); const t = setInterval(muat, 5000)
+    return () => clearInterval(t)
+  }, [sid, sesi.survei_aktif])
+  return (
+    <main style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+      <h1 style={{ fontSize: 'clamp(28px, 4vw, 52px)', fontWeight: 800 }}>Terima kasih. Sesi selesai.</h1>
+      <p className="muted" style={{ fontSize: 24, fontWeight: 700 }}>
+        Peserta melihat hasil pre/post-nya di HP.{sesi.survei_aktif ? ` Survei terisi: ${sudah ?? 0} dari ${jumlah}.` : ''} Evaluasi dan dokumen siap diunduh.
+      </p>
+      <div>{aksi}</div>
+    </main>
   )
 }
