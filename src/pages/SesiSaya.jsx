@@ -28,6 +28,8 @@ function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk }) {
       ) : (
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {!selesai && <button type="button" className="btn tekan kecil" onClick={buka}>Lanjutkan</button>}
+          {selesai && s.mode_jalan === 'pre_post' && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${s.id}`)}>Evaluasi</button>}
+          {selesai && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/dokumen/${s.id}`)}>Dokumen</button>}
           <button type="button" className="btn teks" onClick={() => setKonfirmasi(s.id)} aria-label={`Hapus sesi PIN ${s.pin}`}>Hapus</button>
         </span>
       )}
@@ -43,7 +45,7 @@ export default function SesiSaya({ user, children }) {
   const [err, setErr] = useState('')
 
   async function muat() {
-    const { data, error } = await supabase.from('sessions').select('id, pin, game, judul, status, created_at, ended_at')
+    const { data, error } = await supabase.from('sessions').select('id, pin, game, judul, status, created_at, ended_at, mode_jalan')
       .eq('host_id', user.id).order('created_at', { ascending: false }).limit(60)
     if (error) setErr(pesanError(error))
     setDaftar(data || [])
@@ -68,6 +70,13 @@ export default function SesiSaya({ user, children }) {
   return (
     <>
       {err && <p className="error" role="alert">{err}</p>}
+      {selesai.length > 0 && (
+        <section aria-label="Ringkasan" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+          <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi selesai</span><span style={{ fontSize: 32, fontWeight: 800 }}>{selesai.length}</span></div>
+          <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi pre/post</span><span style={{ fontSize: 32, fontWeight: 800 }}>{selesai.filter((x) => x.mode_jalan === 'pre_post').length}</span></div>
+          <div className="kartu-pilih" style={{ cursor: 'default' }}><span className="label">Sesi berjalan</span><span style={{ fontSize: 32, fontWeight: 800 }}>{terbuka.length}</span></div>
+        </section>
+      )}
       {terbuka.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 className="label">Sesi yang sedang berjalan</h2>

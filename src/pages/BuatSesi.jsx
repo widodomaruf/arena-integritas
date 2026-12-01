@@ -45,6 +45,20 @@ export default function BuatSesi({ user }) {
   const [err, setErr] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [langkah, setLangkah] = useState(1)
+  const [ids, setIds] = useState([])
+  const [tinjau, setTinjau] = useState({})
+  const [setuju, setSetuju] = useState(false)
+  const [bukaGanti, setBukaGanti] = useState('')
+  const [calon, setCalon] = useState([])
+  const [bukaLapor, setBukaLapor] = useState('')
+  const [catatan, setCatatan] = useState('')
+  const [terlapor, setTerlapor] = useState({})
+  const [modeJalan, setModeJalan] = useState('kuis')
+  const [survei, setSurvei] = useState(true)
+  const [tempat, setTempat] = useState('')
+  const [jam, setJam] = useState('')
+  const [panitia, setPanitia] = useState('')
+  const [sarana, setSarana] = useState(['Proyektor', 'HP peserta', 'Internet'])
   const refJudul = useRef(null)
   const awal = useRef(true)
 
@@ -120,36 +134,110 @@ export default function BuatSesi({ user }) {
   const paketTerpilih = paketSasaran.find((x) => x.id === pilihPaket)
   const estimasiPilihan = mode === 'paket' ? (paketTerpilih ? hitungEstimasi(susunPaket(paketTerpilih, false)) : null) : (idsAtur.length ? hitungEstimasi(idsAtur) : null)
 
-  async function buat() {
+  // Menyusun daftar soal dari pilihan langkah 2. Mengembalikan null (dan mengisi err) bila belum lengkap.
+  function rancang() {
     setErr('')
-    let gameSesi, ids, judulPaket = ''
+    let gameSesi, daftar, judulPaket = ''
     if (mode === 'paket') {
       const p = paketSasaran.find((x) => x.id === pilihPaket)
-      if (!p) { setErr('Pilih salah satu paket dulu, atau pilih "Atur sendiri".'); return }
-      ids = susunPaket(p)
+      if (!p) { setErr('Pilih salah satu paket dulu, atau pilih "Atur sendiri".'); return null }
+      daftar = susunPaket(p)
       const games = [...new Set(p.langkah.map((l) => l.game))]
       gameSesi = games.length === 1 ? games[0] : 'campuran'
       judulPaket = p.judul
     } else {
-      if (!game) { setErr('Pilih satu permainan dulu.'); return }
+      if (!game) { setErr('Pilih satu permainan dulu.'); return null }
       gameSesi = game
       if (game === 'dilema') {
-        if (!skenario) { setErr('Pilih ceritanya dulu.'); return }
-        ids = soal.filter((q) => q.game === 'dilema' && q.payload?.skenario_id === skenario).map((q) => q.id)
+        if (!skenario) { setErr('Pilih ceritanya dulu.'); return null }
+        daftar = soal.filter((q) => q.game === 'dilema' && q.payload?.skenario_id === skenario).map((q) => q.id)
       } else {
-        ids = untukSasaran.filter((q) => q.game === game && sesuaiTopik(q)).map((q) => q.id)
-        if (acak) ids = acakUrut(ids)
-        ids = ids.slice(0, n)
+        daftar = untukSasaran.filter((q) => q.game === game && sesuaiTopik(q)).map((q) => q.id)
+        if (acak) daftar = acakUrut(daftar)
+        daftar = daftar.slice(0, n)
       }
     }
+    if (!daftar.length) { setErr('Belum ada soal untuk pilihan ini. Coba sasaran atau topik lain.'); return null }
+    return { gameSesi, ids: daftar, judulPaket }
+  }
+
+  async function muatTinjau(daftar) {
+    const perlu = daftar.filter((id) => !tinjau[id])
+    if (!perlu.length) return
+    const { data, error } = await supabase.rpc('get_review_questions', { p_ids: perlu })
+    if (error) { setErr(pesanError(error)); return }
+    setTinjau((t) => ({ ...t, ...Object.fromEntries((data || []).map((q) => [q.id, q])) }))
+  }
+
+  async function keTinjau() {
+    const r = rancang()
+    if (!r) return
+    setIds(r.ids); setSetuju(false); setBukaGanti(''); setBukaLapor(''); setLangkah(3)
+    muatTinjau(r.ids)
+  }
+
+  function bukaPengganti(id) {
+    if (bukaGanti === id) { setBukaGanti(''); return }
+    const asal = petaSoal.get(id)
+    const c = untukSasaran.filter((q) => q.game === asal?.game && q.topik === asal?.topik && !ids.includes(q.id)).slice(0, 3).map((q) => q.id)
+    setCalon(c); setBukaGanti(id); setBukaLapor('')
+    muatTinjau(c)
+  }
+
+  function pakaiPengganti(lama, baru) {
+    setIds((d) => d.map((x) => (x === lama ? baru : x)))
+    setBukaGanti(''); setSetuju(false)
+  }
+
+  async function kirimLapor(id) {
+    const teks = catatan.trim()
+    if (!teks) { setErr('Tulis catatan singkat dulu.'); return }
+    setErr('')
+    const { error } = await supabase.from('question_flags').insert({ question_id: id, catatan: teks.slice(0, 500) })
+    if (error) { setErr(pesanError(error)); return }
+    setTerlapor((t) => ({ ...t, [id]: true })); setCatatan(''); setBukaLapor('')
+  }
+
+  // Dokumen rencana (6A) tersusun otomatis dari soal yang dipakai.
+  function susunRencana() {
+    const daftar = ids.map((id) => petaSoal.get(id)).filter(Boolean)
+    const namaTopik = [...new Set(daftar.map((q) => TOPIK[q.topik]).filter(Boolean))]
+    const namaGame = [...new Set(daftar.map((q) => GAMES[q.game]?.nama).filter(Boolean))]
+    const e = hitungEstimasi(ids)
+    const materi = namaTopik.length ? namaTopik.join(', ') : 'materi antikorupsi'
+    const jadwal = [{ nama: 'Pembukaan dan aturan main', waktu: '5 menit' }]
+    if (modeJalan === 'pre_post') jadwal.push({ nama: 'Pre-test', waktu: `± ${Math.max(2, Math.round(e.menit / 4))} menit` })
+    jadwal.push({ nama: `Permainan: ${namaGame.join(', ') || '-'}`, waktu: `± ${e.menit} menit` })
+    if (modeJalan === 'pre_post') jadwal.push({ nama: 'Post-test', waktu: `± ${Math.max(2, Math.round(e.menit / 4))} menit` })
+    if (survei) jadwal.push({ nama: 'Survei penilaian peserta', waktu: '2 menit' })
+    jadwal.push({ nama: 'Penutup dan refleksi', waktu: '5 menit' })
+    return {
+      sasaran: namaSasaran, topik: namaTopik, tempat: tempat.trim(), jam: jam.trim(), panitia: panitia.trim(), sarana,
+      tujuan: `Peserta (${namaSasaran}) memahami ${materi.toLowerCase()} dan mampu menentukan sikap yang tepat dalam situasi nyata.`,
+      materi, metode: namaGame.length ? `Permainan edukatif: ${namaGame.join(', ')}` : 'Permainan edukatif',
+      alat: [modeJalan === 'pre_post' ? 'pre-test dan post-test (soal sama)' : 'skor permainan', survei && 'survei reaksi peserta'].filter(Boolean).join(', '),
+      jadwal, soal: e.soal, menit: e.menit,
+    }
+  }
+
+  async function buat() {
+    const r = rancang()
+    if (!r) return
+    const { gameSesi, judulPaket } = r
     if (!ids.length) { setErr('Belum ada soal untuk pilihan ini. Coba sasaran atau topik lain.'); return }
     setSibuk(true)
     try {
       const { data, error } = await supabase.rpc('create_session', { p_bank: bank.id, p_game: gameSesi })
       if (error) throw error
       const judulSesi = judulPaket || (gameSesi === 'dilema' ? cerita.find((c) => c.id === skenario)?.judul : '') || NAMA_SESI[gameSesi]
-      const { error: e2 } = await supabase.from('sessions').update({ durasi_detik: detikSoal, judul: judulSesi, soal_ids: ids }).eq('id', data.id)
+      const { error: e2 } = await supabase.from('sessions').update({
+        durasi_detik: detikSoal, judul: judulSesi, soal_ids: ids, mode_jalan: modeJalan, survei_aktif: survei, rencana: susunRencana(),
+      }).eq('id', data.id)
       if (e2) throw e2
+      if (modeJalan === 'pre_post') {
+        const { error: e3 } = await supabase.rpc('host_set_tahap', { p_session: data.id, p_tahap: 'pre' })
+        if (e3) throw e3
+      }
       simpan(`ai_sesi_${data.id}`, JSON.stringify(ids))
       if (judulPaket) simpan(`ai_paket_${data.id}`, judulPaket)
       pindah(`/host/${data.id}`)
@@ -162,8 +250,12 @@ export default function BuatSesi({ user }) {
   const siap3 = mode === 'paket' ? !!paketTerpilih : !!game && (game !== 'dilema' || !!skenario)
   const namaSasaran = SASARAN.find((x) => x.id === sasaran)?.nama
   const judulPilihan = mode === 'paket' ? paketTerpilih?.judul : game === 'dilema' ? cerita.find((c) => c.id === skenario)?.judul : GAMES[game]?.nama
-  const maju = langkah < 3
-  const lanjutMati = langkah === 1 ? !sasaran : !siap3
+  const maju = langkah < 4
+  const lanjutMati = langkah === 1 ? !sasaran : langkah === 2 ? !siap3 : !setuju
+  const estim = ids.length ? hitungEstimasi(ids) : estimasiPilihan
+  const rencana = langkah === 4 ? susunRencana() : null
+  const urutTinjau = ids.map((id) => tinjau[id]).filter((q) => q && q.game !== 'dilema')
+  const jumlahDilema = ids.filter((id) => petaSoal.get(id)?.game === 'dilema').length
 
   return (
     <main style={{ display: 'flex', flexDirection: 'column', gap: 28, maxWidth: 1040, width: '100%', margin: '0 auto' }}>
@@ -173,8 +265,8 @@ export default function BuatSesi({ user }) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="langkah-bar" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={n <= langkah ? 'aktif' : ''} />)}</div>
-        <p className="label" aria-live="polite">Langkah {langkah} dari 3</p>
+        <div className="langkah-bar" aria-hidden>{[1, 2, 3, 4].map((n) => <span key={n} className={n <= langkah ? 'aktif' : ''} />)}</div>
+        <p className="label" aria-live="polite">Langkah {langkah} dari 4</p>
       </div>
 
       {langkah === 1 && (
@@ -266,15 +358,114 @@ export default function BuatSesi({ user }) {
       )}
 
       {langkah === 3 && (
-        <Langkah no="3" judul="Cek sesi, lalu buka lobi" refJudul={refJudul}>
-          <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+        <Langkah no="3" judul="Tinjau soal sebelum sesi dibuka" refJudul={refJudul}>
+          <p className="muted" style={{ lineHeight: 1.5 }}>Hanya Anda yang melihat ini, lengkap dengan kunci jawaban. Ganti soal yang tidak cocok, atau laporkan kunci yang menurut Anda salah.</p>
+          <p style={{ fontWeight: 800 }}>{urutTinjau.length} soal{jumlahDilema ? ` · ${jumlahDilema} babak cerita dilema (tidak ditinjau satu per satu)` : ''}</p>
+          {urutTinjau.map((q, i) => {
+            const kunci = typeof q.kunci === 'string' ? q.kunci : null
+            const opsi = q.payload?.opsi && !Array.isArray(q.payload.opsi) ? Object.entries(q.payload.opsi) : (q.payload?.pilihan || q.payload?.opsi || []).map((t) => [t, t])
+            return (
+              <article key={q.id} className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                  <span className="label">Soal {i + 1} · {GAMES[q.game]?.nama}</span>
+                  <span className="label">{TOPIK[q.topik] || q.topik}</span>
+                </div>
+                <h3 style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.35 }}>{q.prompt}</h3>
+                {q.game === 'kuis_live' || q.game === 'terima_tolak' || q.game === 'tebak_delik' ? (
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {opsi.map(([k, t]) => {
+                      const benar = kunci != null && String(k).toUpperCase() === kunci.toUpperCase()
+                      return (
+                        <li key={k} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 12, border: `2px solid ${benar ? 'var(--toska)' : 'var(--line)'}`, fontWeight: benar ? 800 : 600 }}>
+                          <span style={{ minWidth: 24, fontWeight: 800 }}>{k.length <= 2 ? k : ''}</span><span style={{ flex: 1 }}>{t}</span>{benar && <span>Kunci</span>}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : <p className="muted">Kunci: {JSON.stringify(q.kunci)}</p>}
+                <p style={{ fontSize: 15, lineHeight: 1.5 }}>{q.pembahasan}</p>
+                {q.dasar_hukum && <p className="muted" style={{ fontSize: 14 }}>Dasar: {q.dasar_hukum}</p>}
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn sekunder kecil" aria-expanded={bukaGanti === q.id} onClick={() => bukaPengganti(q.id)}>Ganti soal</button>
+                  <button type="button" className="btn sekunder kecil" aria-expanded={bukaLapor === q.id} onClick={() => { setBukaLapor(bukaLapor === q.id ? '' : q.id); setBukaGanti('') }}>Lapor kunci salah</button>
+                  {terlapor[q.id] && <span className="muted" style={{ alignSelf: 'center' }}>Terkirim. Soal ditandai untuk diperiksa.</span>}
+                </div>
+                {bukaGanti === q.id && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <p className="label">Pilih pengganti (topik dan permainan sama)</p>
+                    {calon.length === 0 && <p className="muted">Tidak ada soal pengganti yang cocok.</p>}
+                    {calon.map((cid) => tinjau[cid] && (
+                      <div key={cid} style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                        <span style={{ flex: '1 1 320px', fontWeight: 600 }}>{tinjau[cid].prompt}</span>
+                        <button type="button" className="btn tekan kecil" onClick={() => pakaiPengganti(q.id, cid)}>Pakai soal ini</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {bukaLapor === q.id && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <label className="field">CATATAN ANDA
+                      <textarea className="input" rows={2} maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Contoh: Menurut aturan terbaru jawabannya B. Mohon dicek." />
+                    </label>
+                    <button type="button" className="btn tekan kecil" style={{ alignSelf: 'flex-start' }} onClick={() => kirimLapor(q.id)}>Kirim laporan</button>
+                  </div>
+                )}
+              </article>
+            )
+          })}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontWeight: 700, minHeight: 44 }}>
+            <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
+            Saya sudah meninjau soal dan kunci jawabannya, dan setuju memakainya.
+          </label>
+          {err && <p className="error" role="alert">{err}</p>}
+        </Langkah>
+      )}
+
+      {langkah === 4 && (
+        <Langkah no="4" judul="Rencana sesi, lalu buka lobi" refJudul={refJudul}>
+          <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="label">1. Cara sesi berjalan</p>
+            <div role="radiogroup" aria-label="Cara sesi berjalan" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Chip aktif={modeJalan === 'kuis'} onClick={() => setModeJalan('kuis')}>Kuis biasa</Chip>
+              <Chip aktif={modeJalan === 'pre_post'} onClick={() => setModeJalan('pre_post')}>Pre-test lalu post-test</Chip>
+            </div>
+            <p className="muted" style={{ fontSize: 15 }}>{modeJalan === 'pre_post' ? 'Soal yang sama dijawab di awal dan akhir. Tanpa skor kecepatan, tanpa kunci di layar. Peserta melihat kenaikan pengetahuannya sendiri.' : 'Skor dan papan peringkat seperti biasa.'}</p>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, minHeight: 44 }}>
+              <input type="checkbox" checked={survei} onChange={(e) => setSurvei(e.target.checked)} style={{ width: 22, height: 22 }} />
+              Survei penilaian peserta (1 menit di HP, anonim, bahan evaluasi level 1)
+            </label>
+          </div>
+          <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="label">2. Pengorganisasian (opsional)</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+              <label className="field">Tempat<input className="input" maxLength={200} value={tempat} onChange={(e) => setTempat(e.target.value)} placeholder="Aula, ruang kelas…" /></label>
+              <label className="field">Hari dan jam mulai<input className="input" maxLength={80} value={jam} onChange={(e) => setJam(e.target.value)} placeholder="Sabtu 09.00" /></label>
+            </div>
+            <label className="field">Panitia dan pembagian tugas<input className="input" maxLength={200} value={panitia} onChange={(e) => setPanitia(e.target.value)} placeholder="Fasilitator, operator layar, dokumentasi" /></label>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {['Proyektor', 'HP peserta', 'Internet', 'Pengeras suara', 'Lembar refleksi'].map((a) => (
+                <Chip key={a} peran="checkbox" aktif={sarana.includes(a)} onClick={() => setSarana((x) => (x.includes(a) ? x.filter((y) => y !== a) : x.concat(a)))}>{a}</Chip>
+              ))}
+            </div>
+          </div>
+          {rencana && (
+            <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <p className="label">Tersusun otomatis · {rencana.soal} soal · ± {rencana.menit} menit</p>
+              <p><b>Tujuan.</b> {rencana.tujuan}</p>
+              <p><b>Materi.</b> {rencana.materi}</p>
+              <p><b>Metode.</b> {rencana.metode}</p>
+              <p><b>Alat evaluasi.</b> {rencana.alat}</p>
+              <div><b>Susunan acara</b>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 20 }}>{rencana.jadwal.map((j) => <li key={j.nama}>{j.nama} · {j.waktu}</li>)}</ul>
+              </div>
+              <p className="muted" style={{ fontSize: 14 }}>Kalimat tujuan adalah draf. Sunting di Word setelah diunduh.</p>
+            </div>
+          )}
+          <div className="kartu-besar" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
             <span className="label">Ringkasan sesi</span>
             <p style={{ fontSize: 22, fontWeight: 800 }}>{judulPilihan}</p>
-            {estimasiPilihan && (
-              <p style={{ fontSize: 20, fontWeight: 800 }}>{estimasiPilihan.soal} {game === 'dilema' && mode === 'atur' ? 'babak' : 'soal'} · ± {estimasiPilihan.menit} menit</p>
-            )}
+            {estim && <p style={{ fontSize: 20, fontWeight: 800 }}>{estim.soal} {game === 'dilema' && mode === 'atur' ? 'babak' : 'soal'} · ± {estim.menit} menit</p>}
             <p className="muted" style={{ fontSize: 15 }}>Peserta: {namaSasaran} · Waktu tiap soal: {detikSoal} detik</p>
-            <p className="muted" style={{ fontSize: 15 }}>Perkiraan sudah termasuk pembahasan dan papan skor, belum termasuk diskusi panjang. {estimasiPilihan?.menit > 45 ? 'Cukup panjang. Kurangi jumlah soal kalau waktu fasilitasi terbatas.' : ''}</p>
           </div>
           <details>
             <summary style={{ cursor: 'pointer', fontWeight: 800, minHeight: 44, display: 'flex', alignItems: 'center' }}>Ubah waktu tiap soal ▾</summary>
@@ -302,8 +493,9 @@ export default function BuatSesi({ user }) {
           {langkah === 1 ? '← Kembali ke dasbor' : '← Kembali'}
         </button>
         {maju
-          ? <button type="button" className="btn tekan" disabled={lanjutMati} onClick={() => setLangkah(langkah + 1)}>Lanjut</button>
+          ? <button type="button" className="btn tekan" disabled={lanjutMati} onClick={() => (langkah === 2 ? keTinjau() : setLangkah(langkah + 1))}>Lanjut</button>
           : <button type="button" className="btn tekan" disabled={!bank || sibuk} onClick={buat}>{sibuk ? 'Membuat…' : 'Buka lobi'}</button>}
+        {maju && lanjutMati && langkah === 3 && <span className="muted" style={{ fontSize: 15 }}>Centang persetujuan dulu.</span>}
         {maju && lanjutMati && langkah === 2 && <span className="muted" style={{ fontSize: 15 }}>{mode === 'paket' ? 'Pilih satu paket dulu.' : 'Pilih permainan dulu.'}</span>}
       </div>
     </main>

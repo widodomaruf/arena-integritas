@@ -7,6 +7,9 @@ import Main from './pages/Main.jsx'
 import HostBeranda from './pages/HostBeranda.jsx'
 import HostSesi from './pages/HostSesi.jsx'
 import LaporanSesi from './pages/LaporanSesi.jsx'
+import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
+import LaporanPortofolio from './pages/LaporanPortofolio.jsx'
+import DokumenSesi from './pages/DokumenSesi.jsx'
 import { supabase } from './supabase.js'
 
 // Dibaca sebelum Supabase menghapus #hash dari URL.
@@ -36,7 +39,7 @@ export default function App() {
   const tema = path.startsWith('/host') ? 'dark' : 'light'
   useEffect(() => {
     document.documentElement.dataset.theme = tema
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'dark' ? '#0E1A30' : '#F6F8FB')
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'dark' ? '#0B1220' : '#F6F8FB')
   }, [tema])
 
   // Layar permainan memakai scroll bawaan (ringan di HP murah); halaman lain pakai Lenis.
@@ -47,6 +50,9 @@ export default function App() {
   if ((mm = path.match(/^\/main\/([0-9a-f-]{36})$/))) el = <Main sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/([0-9a-f-]{36})$/))) el = <HostSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/riwayat\/([0-9a-f-]{36})$/))) el = <LaporanSesi sid={mm[1]} />
+  else if ((mm = path.match(/^\/host\/evaluasi\/([0-9a-f-]{36})$/))) el = <EvaluasiSesi sid={mm[1]} />
+  else if ((mm = path.match(/^\/host\/laporan\/([0-9a-f-]{36})$/))) el = <LaporanPortofolio sid={mm[1]} />
+  else if ((mm = path.match(/^\/host\/dokumen\/([0-9a-f-]{36})$/))) el = <DokumenSesi sid={mm[1]} />
   else if (path.startsWith('/host')) el = <HostBeranda profil={path === '/host/profil'} halaman={path} />
   else el = <Gabung pinAwal={new URLSearchParams(window.location.search).get('pin') || ''} />
 
