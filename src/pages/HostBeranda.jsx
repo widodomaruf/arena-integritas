@@ -64,10 +64,11 @@ function HalamanProfil({ user }) {
 function Kepala({ kanan }) {
   return (
     <header data-masuk className="host-header">
-      <div className="brand">
-        <img src="/logo-arnitas-on-dark.svg" alt="Arnitas" style={{ width: 178, height: 44 }} />
+      <a href="/host" className="brand" aria-label="Arnitas, kembali ke dashboard fasilitator" style={{ color: 'inherit', textDecoration: 'none' }}
+        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); pindah('/host') }}>
+        <img src="/logo-arnitas-on-dark.svg" alt="" style={{ width: 178, height: 44 }} />
         <span className="muted" style={{ fontSize: 14, fontWeight: 700, borderLeft: '2px solid var(--line)', paddingLeft: 14 }}>Ruang fasilitator</span>
-      </div>
+      </a>
       {kanan}
     </header>
   )
