@@ -14,8 +14,8 @@ export default function DokumenSesi({ sid }) {
 
   const laporanAda = !!d.lap?.terkirim_at || !!(d.lap && (d.lap.kesimpulan || d.lap.rekomendasi))
   const DOK = [
-    { id: 'rencana', judul: 'Rencana kegiatan', ket: 'Tujuan, sasaran, metode, alat ukur, dan susunan acara.', html: () => htmlRencana(d), siap: !!d.s.rencana?.tujuan, nama: 'rencana-kegiatan' },
-    { id: 'laporan', judul: 'Laporan kegiatan', ket: laporanAda ? 'Berisi ringkasan, kesimpulan, dan rekomendasi Anda.' : 'Belum dilengkapi. Isi dulu kesimpulan dan rekomendasi.', html: () => htmlLaporan(d), siap: laporanAda, nama: 'laporan-kegiatan', ubah: `/host/laporan/${sid}` },
+    { id: 'rencana', judul: 'Rencana kegiatan', ket: d.s.rencana?.tujuan ? 'Tujuan, sasaran, metode, alat ukur, dan susunan acara.' : 'Sesi lama: bagian yang belum ada dikosongkan. Isi sendiri lewat Ubah.', html: () => htmlRencana(d), siap: true, nama: 'rencana-kegiatan', ubah: `/host/rencana/${sid}` },
+    { id: 'laporan', judul: 'Laporan kegiatan', ket: laporanAda ? 'Berisi ringkasan, kesimpulan, dan rekomendasi Anda.' : 'Belum dilengkapi. Isi dulu kesimpulan dan rekomendasi.', html: () => htmlLaporan(d), siap: true, nama: 'laporan-kegiatan', ubah: `/host/laporan/${sid}` },
     { id: 'evaluasi', judul: 'Evaluasi sesi', ket: 'Hasil pre/post-test dan reaksi peserta (Kirkpatrick level 1 dan 2).', html: () => htmlEvaluasi(d), siap: true, nama: 'evaluasi-sesi', ubah: `/host/evaluasi/${sid}` },
   ]
   return (
@@ -32,7 +32,7 @@ export default function DokumenSesi({ sid }) {
             <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button className="btn sekunder kecil" disabled={!x.siap} onClick={() => unduhWord(x.nama, x.html())}>Unduh Word</button>
               <button className="btn tekan kecil" disabled={!x.siap} onClick={() => cetakPdf(x.html()) || setErr('Izinkan jendela pop-up untuk mencetak PDF.')}>Cetak PDF</button>
-              {x.ubah && <button className="btn teks" onClick={() => pindah(x.ubah)}>{x.id === 'laporan' ? 'Isi laporan' : 'Lihat'}</button>}
+              {x.ubah && <button className="btn teks" onClick={() => pindah(x.ubah)}>{x.id === 'laporan' ? 'Isi laporan' : x.id === 'rencana' ? 'Ubah' : 'Lihat'}</button>}
             </span>
           </li>
         ))}

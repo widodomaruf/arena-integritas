@@ -10,6 +10,7 @@ import LaporanSesi from './pages/LaporanSesi.jsx'
 import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
 import LaporanPortofolio from './pages/LaporanPortofolio.jsx'
 import DokumenSesi from './pages/DokumenSesi.jsx'
+import RencanaSesi from './pages/RencanaSesi.jsx'
 import { supabase, cekMasaLogin } from './supabase.js'
 
 // Dibaca sebelum Supabase menghapus #hash dari URL.
@@ -57,6 +58,7 @@ export default function App() {
   else if ((mm = path.match(/^\/host\/riwayat\/([0-9a-f-]{36})$/))) el = <LaporanSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/evaluasi\/([0-9a-f-]{36})$/))) el = <EvaluasiSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/laporan\/([0-9a-f-]{36})$/))) el = <LaporanPortofolio sid={mm[1]} />
+  else if ((mm = path.match(/^\/host\/rencana\/([0-9a-f-]{36})$/))) el = <RencanaSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/dokumen\/([0-9a-f-]{36})$/))) el = <DokumenSesi sid={mm[1]} />
   else if (path.startsWith('/host')) el = <HostBeranda profil={path === '/host/profil'} halaman={path} />
   else el = <Gabung pinAwal={new URLSearchParams(window.location.search).get('pin') || ''} />

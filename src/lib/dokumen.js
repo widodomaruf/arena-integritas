@@ -2,7 +2,7 @@ import { supabase, NAMA_SESI, pesanError } from '../supabase.js'
 import { ambilProfil } from '../pages/Profil.jsx'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-const par = (t) => esc(t).split(/\n+/).filter(Boolean).map((x) => `<p>${x}</p>`).join('') || '<p>-</p>'
+const par = (t) => esc(t).split(/\n+/).filter(Boolean).map((x) => `<p>${x}</p>`).join('') || '<p class="kecil">[belum diisi]</p>'
 const tgl = (t) => (t ? new Date(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '-')
 
 /** Muat sesi, profil fasilitator, evaluasi, dan laporan tersimpan milik host. */
