@@ -41,7 +41,7 @@ export function catatanAnalisis(ev) {
 }
 
 const GAYA = `body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#14284B;line-height:1.45}
-h1{font-size:18pt;margin:0 0 4pt}h2{font-size:13pt;margin:16pt 0 4pt;border-bottom:1px solid #D9E0EA;padding-bottom:2pt}
+h1{font-size:18pt;margin:0 0 4pt}.judul-dok{font-size:22pt;text-transform:uppercase;letter-spacing:.02em;line-height:1.2;margin:0 0 4pt}.nama-kegiatan{font-size:15pt;border:0;margin:6pt 0 2pt}h2{font-size:13pt;margin:16pt 0 4pt;border-bottom:1px solid #D9E0EA;padding-bottom:2pt}
 table{border-collapse:collapse;width:100%;margin:6pt 0}td,th{border:1px solid #9AA8BD;padding:4pt 6pt;text-align:left;vertical-align:top}
 th{background:#EAF0F7}.kecil{color:#4A5B78;font-size:9.5pt}`
 
@@ -52,8 +52,8 @@ export const identitas = (p) => ({
 })
 const kop = (jenis, d) => {
   const i = identitas(d.profil)
-  return `<p class="kecil">${esc(jenis)} · Arnitas (Arena Integritas)</p><h1>${esc(judulSesi(d.s))}</h1>
-<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}</p>
+  return `<div style="text-align:center"><h1 class="judul-dok">${esc(jenis)}</h1><p class="kecil">Arnitas (Arena Integritas)</p><h2 class="nama-kegiatan">${esc(judulSesi(d.s))}</h2>
+<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}</p></div>
 <table><tr><td>Nama kegiatan</td><td>${esc(judulSesi(d.s))}</td></tr>
 <tr><td>Fasilitator</td><td>${i.nama ? esc(i.nama) : kosong}</td></tr>
 <tr><td>Skema PAKSI</td><td>${i.skema ? esc(i.skema) : kosong}</td></tr>
@@ -70,6 +70,18 @@ function blokRencana(d, penuh) {
   return `<table>${baris}</table>${penuh && jadwal ? `<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>` : ''}`
 }
 
+/** Blok tanda tangan fasilitator di bagian paling bawah setiap dokumen. */
+function tandaTangan(d) {
+  const i = identitas(d.profil)
+  return `<div style="margin-top:36pt;margin-left:52%;text-align:center;page-break-inside:avoid">
+<p>............................., ${esc(tgl(d.s.ended_at || d.s.created_at).replace(/^\S+, /, ''))}</p>
+<p>Fasilitator,</p>
+<p style="height:64pt">&nbsp;</p>
+<p><b><u>${i.nama ? esc(i.nama) : '(nama fasilitator)'}</u></b></p>
+<p>${esc(i.skema || 'Penyuluh Antikorupsi')}</p>
+<p>No. Registrasi PAKSI: ${i.noreg ? esc(i.noreg) : '..................'}</p></div>`
+}
+
 export function htmlRencana(d) {
   const r = d.s.rencana || {}
   const jadwal = (r.jadwal || []).map((j) => `<tr><td>${esc(j.nama)}</td><td>${esc(j.waktu)}</td></tr>`).join('')
@@ -77,7 +89,7 @@ export function htmlRencana(d) {
 <h2>Tujuan</h2>${par(r.tujuan)}<h2>Sasaran</h2>${par(r.sasaran)}<h2>Materi</h2>${par(r.materi)}<h2>Metode</h2>${par(r.metode)}
 <h2>Alat ukur</h2>${par(r.alat)}<h2>Tempat dan waktu</h2>${par([r.tempat, r.jam].filter(Boolean).join(' · '))}
 <h2>Panitia dan sarana</h2>${par([r.panitia, Array.isArray(r.sarana) ? r.sarana.join(', ') : r.sarana].filter(Boolean).join('\n'))}
-<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>`)
+<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>${tandaTangan(d)}`)
 }
 
 export function htmlEvaluasi(d) {
@@ -93,7 +105,7 @@ export function htmlEvaluasi(d) {
 <h2>Level 2: pemahaman per topik (% benar)</h2>${topik ? `<table><tr><th>Topik</th><th>Pre</th><th>Post</th></tr>${topik}</table>` : '<p>Tidak ada data pre/post-test.</p>'}
 <h2>Level 1: reaksi peserta (${ev.responden} responden, skala 1-5)</h2>${ev.responden ? `<table><tr><th>Aspek</th><th>Rata-rata</th></tr>${reaksi}</table>` : '<p>Belum ada responden survei.</p>'}
 ${(ev.saran || []).length ? `<h2>Saran peserta</h2><ul>${ev.saran.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-<h2>Catatan analisis</h2>${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}`)
+<h2>Catatan analisis</h2>${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}${tandaTangan(d)}`)
 }
 
 export function htmlLaporan(d) {
@@ -106,7 +118,7 @@ export function htmlLaporan(d) {
 <h2>Peserta dan hasil</h2>${par(`${ev.peserta} peserta mengikuti ${ev.soal} soal selama sekitar ${ev.menit ?? '-'} menit.`)}
 ${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}
 <h2>Ringkasan materi</h2>${par(l.ringkasan_materi)}<h2>Kesimpulan</h2>${par(l.kesimpulan)}<h2>Rekomendasi</h2>${par(l.rekomendasi)}
-<h2>Dokumentasi dan tautan</h2>${tautan ? `<ul>${tautan}</ul>` : '<p>-</p>'}`)
+<h2>Dokumentasi dan tautan</h2>${tautan ? `<ul>${tautan}</ul>` : '<p>-</p>'}${tandaTangan(d)}`)
 }
 
 export function unduhWord(nama, html) {

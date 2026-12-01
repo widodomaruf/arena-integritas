@@ -125,8 +125,8 @@ button { font-family: inherit; }
 .laporan h1 { font-size: 28px; font-weight: 800; }
 .laporan h2 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
 .laporan p { margin: 2px 0; color: var(--ink-muted); font-weight: 600; }
-.laporan-label { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0B7F73; }
-.laporan-kop { border-bottom: 3px solid #2CC4B0; padding-bottom: 14px; display: flex; flex-direction: column; gap: 4px; }
+.laporan-label { font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #0B7F73; }
+.laporan-kop { text-align: center; border-bottom: 3px solid #2CC4B0; padding-bottom: 14px; display: flex; flex-direction: column; gap: 4px; }
 .laporan-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .laporan-ringkas div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
 .laporan-ringkas b { font-size: 24px; font-weight: 800; }
@@ -136,6 +136,9 @@ button { font-family: inherit; }
 .laporan th, .laporan td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .laporan tr { break-inside: avoid; }
 .laporan-kecil { color: var(--ink-muted); font-size: 13px; white-space: nowrap; }
+.ttd { align-self: flex-end; width: min(320px, 100%); text-align: center; break-inside: avoid; margin-top: 16px; }
+.ttd p { margin: 2px 0; color: var(--ink); font-weight: 600; }
+.ttd-ruang { height: 72px; }
 .laporan-kaki { font-size: 13px; color: var(--ink-muted); border-top: 1px solid var(--line); padding-top: 10px; }
 @media (min-width: 761px) { .hanya-hp { display: none; } }
 @media (max-width: 760px) {

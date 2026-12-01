@@ -70,7 +70,8 @@ export default function LaporanSesi({ sid }) {
 
       <article className="laporan">
         <header data-masuk className="laporan-kop">
-          <span className="laporan-label">Laporan sesi Arnitas · Arena Integritas</span>
+          <span className="laporan-label">Laporan kegiatan penyuluhan</span>
+          <p>Arnitas (Arena Integritas)</p>
           <h1>{judul}</h1>
           <p>Nama kegiatan: {judul}</p>
           <p>{tgl(s.ended_at || s.created_at)} · PIN {s.pin}</p>
@@ -124,6 +125,15 @@ export default function LaporanSesi({ sid }) {
               ))}</tbody>
             </table>
           ) : <p>Belum ada soal yang dijawab.</p>}
+        </section>
+
+        <section className="ttd" aria-label="Tanda tangan fasilitator">
+          <p>............................., {tgl(s.ended_at || s.created_at).replace(/^\S+, /, '')}</p>
+          <p>Fasilitator,</p>
+          <div className="ttd-ruang" aria-hidden />
+          <p><b><u>{profil?.nama || '(nama fasilitator)'}</u></b></p>
+          <p>{profil?.skema_paksi ? `Penyuluh Antikorupsi ${profil.skema_paksi}` : 'Penyuluh Antikorupsi'}</p>
+          <p>No. Registrasi PAKSI: {profil?.no_reg_paksi || '..................'}</p>
         </section>
 
         <footer className="laporan-kaki">Dibuat dengan Arnitas (Arena Integritas) · arnitas.my.id</footer>
