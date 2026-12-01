@@ -59,7 +59,6 @@ export default function LaporanSesi({ sid }) {
   const rata = nilai.length ? Math.round(nilai.reduce((a, x) => a + x.persen, 0) / nilai.length) : null
   const lama = s.ended_at ? Math.max(1, Math.round((new Date(s.ended_at) - new Date(s.created_at)) / 60000)) : null
   const judul = s.judul || NAMA_SESI[s.game] || s.game
-  const fasilitator = [profil?.nama, profil?.skema_paksi && `Penyuluh Antikorupsi ${profil.skema_paksi}`, profil?.no_reg_paksi && `No. ${profil.no_reg_paksi}`, profil?.instansi].filter(Boolean).join(' · ')
 
   return (
     <div className="host halaman-laporan" ref={akar}>
@@ -73,9 +72,25 @@ export default function LaporanSesi({ sid }) {
         <header data-masuk className="laporan-kop">
           <span className="laporan-label">Laporan sesi Arnitas · Arena Integritas</span>
           <h1>{judul}</h1>
+          <p>Nama kegiatan: {judul}</p>
           <p>{tgl(s.ended_at || s.created_at)} · PIN {s.pin}</p>
-          {fasilitator && <p>Fasilitator: {fasilitator}</p>}
+          <p>Fasilitator: {profil?.nama || '[belum diisi]'}</p>
+          <p>Skema PAKSI: {profil?.skema_paksi ? `Penyuluh Antikorupsi ${profil.skema_paksi}` : '[belum diisi]'}</p>
+          <p>Nomor Registrasi PAKSI: {profil?.no_reg_paksi || '[belum diisi]'}</p>
+          {profil?.instansi && <p>Instansi: {profil.instansi}</p>}
         </header>
+
+        <section data-masuk aria-label="Rencana kegiatan">
+          <h2>Rencana kegiatan</h2>
+          <table>
+            <tbody>
+              {[['Tujuan', s.rencana?.tujuan], ['Sasaran', s.rencana?.sasaran], ['Materi', s.rencana?.materi], ['Metode', s.rencana?.metode], ['Alat ukur', s.rencana?.alat],
+                ['Tempat dan waktu', [s.rencana?.tempat, s.rencana?.jam].filter(Boolean).join(' · ')]].map(([n, v]) => (
+                <tr key={n}><th scope="row" style={{ width: 160 }}>{n}</th><td>{v || '[belum diisi]'}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
 
         <section data-masuk className="laporan-ringkas" aria-label="Ringkasan">
           <div><b>{pemain.length}</b><span>peserta</span></div>

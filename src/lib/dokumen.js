@@ -46,8 +46,29 @@ table{border-collapse:collapse;width:100%;margin:6pt 0}td,th{border:1px solid #9
 th{background:#EAF0F7}.kecil{color:#4A5B78;font-size:9.5pt}`
 
 const bungkus = (judul, isi) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>${GAYA}</style></head><body>${isi}</body></html>`
-const kop = (jenis, d) => `<p class="kecil">${esc(jenis)} · Arnitas (Arena Integritas)</p><h1>${esc(judulSesi(d.s))}</h1>
-<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}<br>Fasilitator: ${esc(namaFasilitator(d.profil) || '-')}</p>`
+const kosong = '<span class="kecil">[belum diisi]</span>'
+export const identitas = (p) => ({
+  nama: p?.nama || '', skema: p?.skema_paksi ? `Penyuluh Antikorupsi ${p.skema_paksi}` : '', noreg: p?.no_reg_paksi || '', instansi: p?.instansi || '',
+})
+const kop = (jenis, d) => {
+  const i = identitas(d.profil)
+  return `<p class="kecil">${esc(jenis)} · Arnitas (Arena Integritas)</p><h1>${esc(judulSesi(d.s))}</h1>
+<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}</p>
+<table><tr><td>Nama kegiatan</td><td>${esc(judulSesi(d.s))}</td></tr>
+<tr><td>Fasilitator</td><td>${i.nama ? esc(i.nama) : kosong}</td></tr>
+<tr><td>Skema PAKSI</td><td>${i.skema ? esc(i.skema) : kosong}</td></tr>
+<tr><td>Nomor Registrasi PAKSI</td><td>${i.noreg ? esc(i.noreg) : kosong}</td></tr>
+<tr><td>Instansi</td><td>${i.instansi ? esc(i.instansi) : kosong}</td></tr></table>`
+}
+
+/** Ringkasan rencana, dipakai ulang di laporan dan evaluasi agar isinya selalu sama dengan rencana. */
+function blokRencana(d, penuh) {
+  const r = d.s.rencana || {}
+  const baris = [['Tujuan', r.tujuan], ['Sasaran', r.sasaran], ['Materi', r.materi], ['Metode', r.metode], ['Alat ukur', r.alat], ['Tempat dan waktu', [r.tempat, r.jam].filter(Boolean).join(' · ')]]
+    .map(([n, v]) => `<tr><td>${n}</td><td>${v ? esc(v) : kosong}</td></tr>`).join('')
+  const jadwal = (r.jadwal || []).map((j) => `<tr><td>${esc(j.nama)}</td><td>${esc(j.waktu)}</td></tr>`).join('')
+  return `<table>${baris}</table>${penuh && jadwal ? `<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>` : ''}`
+}
 
 export function htmlRencana(d) {
   const r = d.s.rencana || {}
@@ -66,7 +87,8 @@ export function htmlEvaluasi(d) {
   const reaksi = [['Materi', r.materi], ['Penyampaian', r.penyampaian], ['Fasilitator', r.fasilitator], ['Penerapan', r.penerapan]]
     .map(([n, v]) => `<tr><td>${n}</td><td>${v ?? '-'}</td></tr>`).join('')
   return bungkus('Evaluasi sesi', `${kop('Evaluasi sesi (Kirkpatrick level 1 dan 2)', d)}
-<h2>Ringkasan</h2><table><tr><th>Peserta</th><th>Soal</th><th>Durasi</th><th>Rata pre-test</th><th>Rata post-test</th></tr>
+<h2>Rencana kegiatan</h2>${blokRencana(d, false)}
+<h2>Ringkasan hasil</h2><table><tr><th>Peserta</th><th>Soal</th><th>Durasi</th><th>Rata pre-test</th><th>Rata post-test</th></tr>
 <tr><td>${ev.peserta}</td><td>${ev.soal}</td><td>${ev.menit ?? '-'} menit</td><td>${ev.pre_rata ?? '-'}</td><td>${ev.post_rata ?? '-'}</td></tr></table>
 <h2>Level 2: pemahaman per topik (% benar)</h2>${topik ? `<table><tr><th>Topik</th><th>Pre</th><th>Post</th></tr>${topik}</table>` : '<p>Tidak ada data pre/post-test.</p>'}
 <h2>Level 1: reaksi peserta (${ev.responden} responden, skala 1-5)</h2>${ev.responden ? `<table><tr><th>Aspek</th><th>Rata-rata</th></tr>${reaksi}</table>` : '<p>Belum ada responden survei.</p>'}
@@ -79,7 +101,8 @@ export function htmlLaporan(d) {
   const ev = d.ev
   const tautan = (l.tautan || []).map((t) => `<li>${esc(t.judul || t.url)}: ${esc(t.url)}</li>`).join('')
   return bungkus('Laporan kegiatan', `${kop('Laporan kegiatan penyuluhan', d)}
-<h2>Dasar dan pelaksanaan</h2>${par(`Tempat: ${l.tempat || d.s.rencana?.tempat || '-'}\nPenyelenggara: ${l.penyelenggara || '-'}`)}
+<h2>Rencana kegiatan</h2>${blokRencana(d, true)}
+<h2>Pelaksanaan</h2>${par(`Tempat: ${l.tempat || d.s.rencana?.tempat || '[belum diisi]'}\nPenyelenggara: ${l.penyelenggara || '[belum diisi]'}`)}
 <h2>Peserta dan hasil</h2>${par(`${ev.peserta} peserta mengikuti ${ev.soal} soal selama sekitar ${ev.menit ?? '-'} menit.`)}
 ${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}
 <h2>Ringkasan materi</h2>${par(l.ringkasan_materi)}<h2>Kesimpulan</h2>${par(l.kesimpulan)}<h2>Rekomendasi</h2>${par(l.rekomendasi)}
