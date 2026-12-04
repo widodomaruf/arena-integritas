@@ -40,7 +40,7 @@ export default function App() {
     const jam = setInterval(periksa, 5 * 60 * 1000)
     const saatTampil = () => { if (document.visibilityState === 'visible') periksa() }
     document.addEventListener('visibilitychange', saatTampil)
-    const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') pindah('/host/atur-sandi') })
+    const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY' && window.location.pathname !== '/host/kode') pindah('/host/atur-sandi') })
     return () => { sub.subscription.unsubscribe(); clearInterval(jam); document.removeEventListener('visibilitychange', saatTampil) }
   }, [])
 
