@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, NAMA_SESI, pesanError } from '../supabase.js'
 import { pindah } from '../App.jsx'
+import { ambilProfil } from './Profil.jsx'
 
 const STATUS = { lobby: 'Menunggu peserta', running: 'Sedang berjalan', reveal: 'Sedang berjalan' }
 const tanggal = (t) => (t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
@@ -35,6 +36,26 @@ export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, buk
         </span>
       )}
     </li>
+  )
+}
+
+const KOLOM_PROFIL = [['nama', 'nama'], ['no_reg_paksi', 'nomor registrasi PAKSI'], ['skema_paksi', 'skema PAKSI'], ['instansi', 'instansi']]
+
+// Pengingat mengisi profil: laporan dan dokumen memakai data ini, jadi hilang sendiri setelah lengkap.
+function BannerProfil({ uid }) {
+  const [kurang, setKurang] = useState([])
+  useEffect(() => {
+    ambilProfil(uid).then((p) => setKurang(KOLOM_PROFIL.filter(([k]) => !p?.[k]?.toString().trim()).map(([, label]) => label))).catch(() => {})
+  }, [uid])
+  if (!kurang.length) return null
+  return (
+    <section className="kartu" aria-label="Lengkapi profil" style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', borderColor: 'var(--kuning)' }}>
+      <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+        <p style={{ fontWeight: 800, fontSize: 18 }}>Lengkapi profil Anda</p>
+        <p className="muted" style={{ lineHeight: 1.5 }}>Belum terisi: {kurang.join(', ')}. Data ini otomatis dipakai di kop laporan, evaluasi, dan dokumen portofolio.</p>
+      </div>
+      <button type="button" className="btn tekan" onClick={() => pindah('/host/profil')}>Isi profil</button>
+    </section>
   )
 }
 
@@ -84,6 +105,7 @@ export default function SesiSaya({ user, children }) {
   const tampil = selesai.slice(0, 3)
   return (
     <>
+      <BannerProfil uid={user.id} />
       {err && <p className="error" role="alert">{err}</p>}
       {selesai.length > 0 && (
         <section aria-label="Ringkasan" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
