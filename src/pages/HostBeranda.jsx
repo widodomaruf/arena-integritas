@@ -109,7 +109,7 @@ function InputSandi({ label, value, onChange, onBlur, autoComplete, galat }) {
 }
 
 function Masuk() {
-  const [mode, setMode] = useState('masuk')
+  const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get('daftar') ? 'daftar' : 'masuk')
   const [email, setEmail] = useState('')
   const [sandi, setSandi] = useState('')
   const [ulang, setUlang] = useState('')
@@ -293,6 +293,9 @@ function LupaSandi() {
           {terkirim ? <>
             <p style={{ fontWeight: 700, color: 'var(--toska)', lineHeight: 1.5 }} role="status">
               Jika {email.trim()} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Buka emailnya, cek juga folder spam.
+            </p>
+            <p className="muted" style={{ lineHeight: 1.5 }}>
+              Belum punya akun? <a href="/host?daftar=1" onClick={(e) => { e.preventDefault(); pindah('/host?daftar=1') }}>Daftar sebagai fasilitator</a>.
             </p>
             <button type="button" className="btn sekunder kecil" disabled={sibuk || jeda > 0} onClick={kirim}>
               {jeda > 0 ? `Kirim ulang tautan (${jeda} dtk)` : 'Kirim ulang tautan'}
