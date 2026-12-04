@@ -25,6 +25,7 @@ export default function HostBeranda({ profil, halaman }) {
   if (tokenHash && (halaman === '/host/atur-sandi' || halaman === '/host/konfirmasi')) {
     return <TukarTautan tokenHash={tokenHash} pulih={halaman === '/host/atur-sandi'} onSelesai={() => { window.history.replaceState({}, '', window.location.pathname); setTokenHash(null); if (halaman === '/host/konfirmasi') pindah('/host') }} />
   }
+  if (halaman === '/host/konfirmasi') return <KonfirmasiEmail />
   if (user === undefined) return <div className="host"><p className="muted">Memuat…</p></div>
   if (halaman === '/host/atur-sandi') return user ? <SandiBaru onSelesai={() => pindah('/host')} /> : <TautanTidakValid />
   if (!user) return <Masuk />
@@ -120,16 +121,8 @@ function Masuk() {
   const [err, setErr] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState({})
-  const [perluKonfirmasi, setPerluKonfirmasi] = useState(false)
-  const [kode, setKode] = useState('')
-  const [jeda, setJeda] = useState(0)
   const akar = useRef(null)
   useMasuk(akar)
-  useEffect(() => {
-    if (jeda <= 0) return
-    const t = setTimeout(() => setJeda((j) => j - 1), 1000)
-    return () => clearTimeout(t)
-  }, [jeda])
   const hapusGalat = (k) => setGalat((g) => ({ ...g, [k]: '' }))
   const cekBlur = (k) => {
     let m = ''
@@ -141,7 +134,7 @@ function Masuk() {
   }
 
   async function kirim(e) {
-    e.preventDefault(); setErr(''); setPesan(''); setPerluKonfirmasi(false)
+    e.preventDefault(); setErr(''); setPesan('')
     if (mode === 'daftar' && ulangEmail.trim().toLowerCase() !== email.trim().toLowerCase()) { setErr('Kedua email belum sama. Periksa lagi ejaannya, karena kode konfirmasi dikirim ke sana.'); return }
     if (mode === 'daftar' && sandi !== ulang) { setErr('Kedua kata sandi belum sama. Periksa lagi dengan tombol Lihat.'); return }
     if (ts.aktif && !ts.token) { setErr(PESAN_VERIFIKASI_BELUM); return }
@@ -155,47 +148,23 @@ function Masuk() {
         if (data.user && data.user.identities?.length === 0) {
           setErr('Email ini sudah terdaftar. Pilih "Sudah punya akun? Masuk".')
         } else if (!data.session) {
-          setPesan(`Kami mengirim kode konfirmasi ke ${email}. Buka email itu (cek juga folder spam), lalu ketik kodenya di bawah.`)
-          setPerluKonfirmasi(true); setJeda(60)
+          pindah(`/host/konfirmasi?email=${encodeURIComponent(email.trim())}&terkirim=1`)
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password: sandi, options: { captchaToken: ts.token || undefined } })
         if (error) throw error
       }
     } catch (e2) {
-      setErr(/Invalid login/i.test(e2.message) ? 'Email atau kata sandi belum cocok. Periksa dengan tombol Lihat, lalu masuk ulang.' : /not confirmed/i.test(e2.message) ? 'Email belum dikonfirmasi. Ketik kode dari email Arnitas di bawah, atau kirim ulang kode.' : pesanError(e2))
-      if (/not confirmed/i.test(e2.message)) setPerluKonfirmasi(true)
+      setErr(/Invalid login/i.test(e2.message) ? 'Email atau kata sandi belum cocok. Periksa dengan tombol Lihat, lalu masuk ulang.' : /not confirmed/i.test(e2.message) ? 'Email belum dikonfirmasi. Membuka halaman konfirmasi…' : pesanError(e2))
+      if (/not confirmed/i.test(e2.message)) pindah(`/host/konfirmasi?email=${encodeURIComponent(email.trim())}`)
     } finally { setSibuk(false); ts.reset() }
-  }
-
-  async function tukarKode(e) {
-    e.preventDefault(); setErr('')
-    const token = kode.replace(/\s/g, '')
-    if (!/^\d{6,10}$/.test(token)) { setErr('Kode terdiri dari angka, seperti yang tertulis di email.'); return }
-    setSibuk(true)
-    try {
-      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'signup' })
-      if (error) throw error
-    } catch { setErr('Kode salah atau sudah kedaluwarsa. Kirim ulang kode di bawah.') } finally { setSibuk(false) }
-  }
-
-  async function kirimUlang() {
-    setErr('')
-    if (ts.aktif && !ts.token) { setErr(PESAN_VERIFIKASI_BELUM); return }
-    setSibuk(true)
-    try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${window.location.origin}/host`, captchaToken: ts.token || undefined } })
-      if (error) throw error
-      setPesan(`Kode konfirmasi dikirim ulang ke ${email}. Cek juga folder spam.`)
-      setJeda(60)
-    } catch (e3) { setErr(pesanError(e3)) } finally { setSibuk(false); ts.reset() }
   }
 
   return (
     <div className="host" ref={akar}>
       <Kepala kanan={<div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><TombolInstal gelap /><TautanGabung /></div>} />
       <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <form data-masuk onSubmit={perluKonfirmasi ? tukarKode : kirim} className="kartu-besar" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form data-masuk onSubmit={kirim} className="kartu-besar" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <h1 style={{ fontSize: 28, fontWeight: 800 }}>{mode === 'masuk' ? 'Masuk sebagai fasilitator' : 'Daftar akun fasilitator'}</h1>
           <label className="field">EMAIL<input className="input" type="email" required autoComplete="email" value={email}
             aria-invalid={!!galat.email} aria-describedby={galat.email ? 'galat-email' : undefined}
@@ -226,17 +195,8 @@ function Masuk() {
           {ts.kotak}
           {err && <p className="error" role="alert">{err}</p>}
           {pesan && <p style={{ fontWeight: 700, color: 'var(--toska)' }} role="status">{pesan}</p>}
-          {perluKonfirmasi && email && (
-            <label className="field">KODE DARI EMAIL<input className="input" inputMode="numeric" autoComplete="one-time-code" required autoFocus
-              value={kode} onChange={(e) => setKode(e.target.value)} placeholder="mis. 123456" style={{ letterSpacing: '.2em', fontSize: 24 }} /></label>
-          )}
-          <button className="btn tekan" disabled={sibuk}>{sibuk ? 'Sebentar…' : perluKonfirmasi ? 'Konfirmasi email' : mode === 'masuk' ? 'Masuk' : 'Daftar'}</button>
-          {perluKonfirmasi && email && (
-            <button type="button" className="btn sekunder kecil" disabled={sibuk || jeda > 0} onClick={kirimUlang}>
-              {jeda > 0 ? `Kirim ulang kode (${jeda} dtk)` : 'Kirim ulang kode'}
-            </button>
-          )}
-          <button type="button" className="btn sekunder kecil" onClick={() => { setMode(mode === 'masuk' ? 'daftar' : 'masuk'); setUlang(''); setUlangEmail(''); setErr(''); setPesan(''); setPerluKonfirmasi(false); setKode(''); setGalat({}) }}>
+          <button className="btn tekan" disabled={sibuk}>{sibuk ? 'Sebentar…' : mode === 'masuk' ? 'Masuk' : 'Daftar'}</button>
+          <button type="button" className="btn sekunder kecil" onClick={() => { setMode(mode === 'masuk' ? 'daftar' : 'masuk'); setUlang(''); setUlangEmail(''); setErr(''); setPesan(''); setGalat({}) }}>
             {mode === 'masuk' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
           </button>
         </form>
@@ -366,6 +326,74 @@ function KodeSandi() {
           {err && <p className="error" role="alert">{err}</p>}
           <button className="btn tekan" disabled={sibuk}>{sibuk ? 'Memeriksa…' : 'Simpan kata sandi'}</button>
           <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/lupa${emailValid(email) ? `?email=${encodeURIComponent(email.trim())}` : ''}`)}>Belum dapat kode? Minta kode baru</button>
+          <button type="button" className="btn sekunder kecil" onClick={() => pindah('/host')}>← Kembali ke halaman masuk</button>
+        </form>
+      </main>
+      <Kredit />
+    </div>
+  )
+}
+
+// Konfirmasi email pendaftar baru: email + kode dari email. Juga dipakai saat masuk dengan email belum terkonfirmasi.
+function KonfirmasiEmail() {
+  const [email, setEmail] = useState(emailDariUrl)
+  const terkirim = new URLSearchParams(window.location.search).get('terkirim') === '1'
+  const [kode, setKode] = useState('')
+  const [err, setErr] = useState('')
+  const [pesan, setPesan] = useState('')
+  const [sibuk, setSibuk] = useState(false)
+  const [jeda, setJeda] = useState(terkirim ? 60 : 0)
+  const ts = useTurnstile()
+  const akar = useRef(null)
+  useMasuk(akar)
+  useEffect(() => {
+    if (jeda <= 0) return
+    const t = setTimeout(() => setJeda((j) => j - 1), 1000)
+    return () => clearTimeout(t)
+  }, [jeda])
+  async function simpan(e) {
+    e.preventDefault(); setErr(''); setPesan('')
+    const token = kode.replace(/\s/g, '')
+    if (!emailValid(email)) { setErr('Format email belum lengkap, contoh nama@gmail.com.'); return }
+    if (!/^\d{6,10}$/.test(token)) { setErr('Kode terdiri dari angka, seperti yang tertulis di email.'); return }
+    setSibuk(true)
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'signup' })
+      if (error) { setErr('Kode salah atau sudah kedaluwarsa. Minta kode baru di bawah.'); return }
+      pindah('/host')
+    } catch (e2) { setErr(pesanError(e2)) } finally { setSibuk(false) }
+  }
+  async function kirimUlang() {
+    setErr(''); setPesan('')
+    if (!emailValid(email)) { setErr('Isi email dulu, contoh nama@gmail.com.'); return }
+    if (ts.aktif && !ts.token) { setErr(PESAN_VERIFIKASI_BELUM); return }
+    setSibuk(true)
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { captchaToken: ts.token || undefined } })
+      if (error) throw error
+      setPesan(`Kode konfirmasi dikirim ke ${email.trim()}. Cek juga folder spam.`)
+      setJeda(60)
+    } catch (e3) { setErr(pesanError(e3)) } finally { setSibuk(false); ts.reset() }
+  }
+  return (
+    <div className="host" ref={akar}>
+      <Kepala kanan={<TautanPanduan />} />
+      <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <form data-masuk onSubmit={simpan} className="kartu-besar" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 800 }}>Konfirmasi email</h1>
+          <p className={terkirim ? undefined : 'muted'} style={{ lineHeight: 1.5, ...(terkirim ? { fontWeight: 700, color: 'var(--toska)' } : {}) }} role={terkirim ? 'status' : undefined}>
+            {terkirim ? 'Kami mengirim kode konfirmasi ke email itu. Buka emailnya, cek juga folder spam.' : 'Ketik email akun dan kode konfirmasi dari email Arnitas.'}
+          </p>
+          <label className="field">EMAIL<input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field">KODE DARI EMAIL<input className="input" inputMode="numeric" autoComplete="one-time-code" required autoFocus={!!email}
+            value={kode} onChange={(e) => setKode(e.target.value)} placeholder="mis. 123456" style={{ letterSpacing: '.2em', fontSize: 24 }} /></label>
+          {ts.kotak}
+          {err && <p className="error" role="alert">{err}</p>}
+          {pesan && <p style={{ fontWeight: 700, color: 'var(--toska)' }} role="status">{pesan}</p>}
+          <button className="btn tekan" disabled={sibuk}>{sibuk ? 'Memeriksa…' : 'Konfirmasi email'}</button>
+          <button type="button" className="btn sekunder kecil" disabled={sibuk || jeda > 0} onClick={kirimUlang}>
+            {jeda > 0 ? `Kirim ulang kode (${jeda} dtk)` : 'Belum dapat kode? Kirim ulang'}
+          </button>
           <button type="button" className="btn sekunder kecil" onClick={() => pindah('/host')}>← Kembali ke halaman masuk</button>
         </form>
       </main>
