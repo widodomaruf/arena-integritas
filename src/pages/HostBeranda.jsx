@@ -273,12 +273,16 @@ function ImbauanAkunLama({ user }) {
   )
 }
 
+// Tautan dari email kode: /host/lupa?kode=1&email=… langsung membuka kolom kode (tanda + di email terbaca spasi).
+const dariEmailKode = () => { const q = new URLSearchParams(window.location.search); const e = (q.get('email') || '').replace(/ /g, '+'); return q.get('kode') === '1' && e ? e : '' }
+
 function LupaSandi() {
-  const [email, setEmail] = useState(() => { try { const e = sessionStorage.getItem(KUNCI_EMAIL_LUPA) || ''; sessionStorage.removeItem(KUNCI_EMAIL_LUPA); return e } catch { return '' } })
+  const [awal] = useState(dariEmailKode)
+  const [email, setEmail] = useState(() => { if (awal) return awal; try { const e = sessionStorage.getItem(KUNCI_EMAIL_LUPA) || ''; sessionStorage.removeItem(KUNCI_EMAIL_LUPA); return e } catch { return '' } })
   const ts = useTurnstile()
   const [galat, setGalat] = useState('')
   const [err, setErr] = useState('')
-  const [terkirim, setTerkirim] = useState(false)
+  const [terkirim, setTerkirim] = useState(!!awal)
   const [sibuk, setSibuk] = useState(false)
   const [jeda, setJeda] = useState(0)
   const [kode, setKode] = useState('')
