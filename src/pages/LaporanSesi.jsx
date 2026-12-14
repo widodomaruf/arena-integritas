@@ -3,6 +3,7 @@ import { useMasuk } from '../lib/animasi.jsx'
 import { supabase, GAMES, NAMA_SESI, durasiEfektif, pesanError } from '../supabase.js'
 import { pindah } from '../App.jsx'
 import { ambilProfil } from './Profil.jsx'
+import { SDG, hitungSDG } from '../lib/sdg.jsx'
 
 const angka = (n) => (n ?? 0).toLocaleString('id-ID')
 const tgl = (t) => new Date(t).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -39,7 +40,7 @@ export default function LaporanSesi({ sid }) {
         ])
         const dijawab = [...new Set(jawaban.map((a) => a.question_id))]
         const urut = (s.soal_ids || dijawab).filter((id) => dijawab.includes(id))
-        const { data: qs } = urut.length ? await supabase.from('questions').select('id, game, prompt, payload, durasi_detik').in('id', urut) : { data: [] }
+        const { data: qs } = urut.length ? await supabase.from('questions').select('id, game, prompt, payload, durasi_detik, sdg').in('id', urut) : { data: [] }
         const peta = new Map((qs || []).map((q) => [q.id, q]))
         const soal = urut.map((id) => peta.get(id)).filter(Boolean).map((q) => {
           const j = jawaban.filter((a) => a.question_id === q.id)
@@ -98,6 +99,19 @@ export default function LaporanSesi({ sid }) {
           <div><b>{soal.length}</b><span>{s.game === 'dilema' ? 'babak' : 'soal'}</span></div>
           <div><b>{rata === null ? '–' : `${rata}%`}</b><span>rata-rata benar</span></div>
           <div><b>{lama ? `${lama} mnt` : '–'}</b><span>lama sesi</span></div>
+        </section>
+
+        <section aria-label="Kontribusi ESG dan SDG">
+          <h2>Kontribusi ESG dan SDG</h2>
+          <table>
+            <thead><tr><th scope="col">Tujuan</th><th scope="col" style={{ width: 90, textAlign: 'right' }}>Soal</th><th scope="col" style={{ width: 120, textAlign: 'right' }}>Rata-rata benar</th></tr></thead>
+            <tbody>
+              <tr><td><b>Tata kelola (G) · SDG 16.5</b> Mengurangi korupsi dan suap dalam segala bentuknya.</td><td style={{ textAlign: 'right' }}>{soal.length}</td><td style={{ textAlign: 'right' }}>{rata === null ? '–' : `${rata}%`}</td></tr>
+              {hitungSDG(soal.map((x) => ({ sdg: x.q.sdg, persen: x.persen }))).map(({ n, jumlah, akurasi }) => (
+                <tr key={n}><td><b style={{ borderLeft: `6px solid ${SDG[n].warna}`, paddingLeft: 8 }}>SDG {n} · {SDG[n].nama}</b> Dampak sosial korupsi.</td><td style={{ textAlign: 'right' }}>{jumlah}</td><td style={{ textAlign: 'right' }}>{akurasi === null ? '–' : `${akurasi}%`}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
         <section>

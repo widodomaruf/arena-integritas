@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
+import { RingkasanSDG, PitaSDG } from '../lib/sdg.jsx'
 import * as m from 'motion/react-m'
 import { AngkaNaik } from '../lib/animasi.jsx'
 import { supabase, GAMES, NAMA_SESI, pesanError, durasiEfektif } from '../supabase.js'
@@ -43,7 +44,7 @@ export default function HostSesi({ sid }) {
       if (error || !s || s.host_id !== u.user.id) { setErr('Sesi tidak ditemukan atau bukan milik akun ini.'); return }
       setSesi(s)
       const urut = s.soal_ids || bacaLokal(`ai_sesi_${sid}`, null)
-      let kueri = supabase.from('questions').select('id, kode, game, prompt, payload, durasi_detik, refleksi, dasar_hukum').eq('bank_id', s.bank_id)
+      let kueri = supabase.from('questions').select('id, kode, game, prompt, payload, durasi_detik, refleksi, dasar_hukum, sdg').eq('bank_id', s.bank_id)
       kueri = urut ? kueri.in('id', urut) : kueri.eq('game', s.game)
       const { data: qs } = await kueri.order('urutan')
       const peta = new Map((qs || []).map((q) => [q.id, q]))
@@ -197,7 +198,7 @@ export default function HostSesi({ sid }) {
   } else if (prepost) {
     isi = <SelesaiPrePost sid={sid} sesi={sesi} jumlah={pemain.length} aksi={aksiAkhir} />
   } else {
-    isi = <PapanSkor pemain={pemain} judul="Juara Arnitas" akhir aksi={aksiAkhir} />
+    isi = <PapanSkor pemain={pemain} judul="Juara Arnitas" akhir aksi={aksiAkhir} tambahan={<RingkasanSDG soal={soal} />} />
   }
 
   return (
@@ -263,6 +264,7 @@ function SoalTayang({ q, durasi, sid, totalPemain, onHabis, sibuk }) {
   const instruksi = { detektif_spj: 'Temukan bagian yang janggal di HP kalian', susun_alur: 'Susun langkahnya di HP kalian', dilema: 'Apa yang sebaiknya dilakukan? Pilih di HP kalian' }[q.game]
   return (
     <>
+      <PitaSDG sdg={q.sdg} />
       <section className="baris-timer">
         <div className="timer" role="timer" aria-label={`Sisa waktu ${sisa} detik`}>{sisa}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -417,7 +419,7 @@ function AkhirCerita({ q, alur, indeks, aksi }) {
   )
 }
 
-function PapanSkor({ pemain, judul, aksi, akhir }) {
+function PapanSkor({ pemain, judul, aksi, akhir, tambahan }) {
   const top = useMemo(() => pemain.slice(0, 5), [pemain])
   return (
     <>
@@ -441,6 +443,7 @@ function PapanSkor({ pemain, judul, aksi, akhir }) {
           {top[0] && <p style={{ fontSize: 22, lineHeight: 1.35, fontWeight: 700 }}>{akhir ? `Selamat, ${top[0].nama}!` : `${top[0].nama} memimpin!`}</p>}
         </aside>
       </main>
+      {tambahan}
       <footer style={{ display: 'flex', justifyContent: 'flex-end' }}>{aksi}</footer>
     </>
   )

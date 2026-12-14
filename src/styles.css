@@ -234,3 +234,25 @@ button { font-family: inherit; }
   .pin-kotak i { width: clamp(38px, 12vw, 56px); height: clamp(50px, 16vw, 72px); font-size: clamp(30px, 10vw, 46px); }
   .qr-kartu img { width: min(72vw, 300px); }
 }
+
+/* Ringkasan ESG/SDG di akhir sesi (layar proyektor) */
+.ringkas-sdg { display: flex; flex-direction: column; gap: 16px; }
+.ringkas-sdg h2 { font-size: clamp(24px, 2.6vw, 44px); font-weight: 800; }
+.ringkas-sdg h2 span { color: var(--toska); }
+.g-sdg { display: flex; align-items: center; gap: 18px; padding: 16px 22px; border-radius: 24px; background: rgba(0, 104, 157, .28); border: 2px solid #00689D; }
+.g-sdg .g-ikon { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #00689D; color: #fff; display: flex; align-items: center; justify-content: center; }
+.g-sdg b { display: block; font-size: clamp(20px, 1.8vw, 30px); font-weight: 800; }
+.g-sdg span { font-size: clamp(16px, 1.3vw, 22px); font-weight: 600; color: var(--ink-muted); }
+.kartu-sdg-baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kartu-sdg { border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 0 rgba(0, 0, 0, .28); }
+.kartu-sdg-atas { display: flex; justify-content: space-between; align-items: flex-start; }
+.kartu-sdg-atas b { font-size: 56px; line-height: 1; font-weight: 800; }
+.kartu-sdg strong { font-size: 22px; font-weight: 800; line-height: 1.15; }
+.kartu-sdg span { font-size: 16px; font-weight: 600; }
+.kartu-sdg em { margin-top: 6px; font-style: normal; font-weight: 800; font-size: 18px; background: rgba(0, 0, 0, .2); border-radius: 12px; padding: 8px 12px; text-align: center; }
+.pita-sdg { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; margin-bottom: -8px; }
+.pita-sdg-item { display: inline-flex; align-items: center; gap: 14px; font-size: clamp(20px, 2vw, 34px); font-weight: 800; line-height: 1.1; }
+.pita-sdg-item b { flex: none; width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; box-shadow: 0 6px 0 rgba(0, 0, 0, .28); }
+.pita-sdg-item small { display: block; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.pita-pil { margin-left: auto; padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 16px; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .28); }
+.pita-pil.g { margin-left: 0; background: #00689D; border-color: #00689D; }
