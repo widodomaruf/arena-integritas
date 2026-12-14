@@ -44,7 +44,7 @@ export default function HostSesi({ sid }) {
       if (error || !s || s.host_id !== u.user.id) { setErr('Sesi tidak ditemukan atau bukan milik akun ini.'); return }
       setSesi(s)
       const urut = s.soal_ids || bacaLokal(`ai_sesi_${sid}`, null)
-      let kueri = supabase.from('questions').select('id, kode, game, prompt, payload, durasi_detik, refleksi, dasar_hukum, sdg').eq('bank_id', s.bank_id)
+      let kueri = supabase.from('questions').select('id, kode, game, prompt, payload, durasi_detik, refleksi, dasar_hukum, sdg, topik').eq('bank_id', s.bank_id)
       kueri = urut ? kueri.in('id', urut) : kueri.eq('game', s.game)
       const { data: qs } = await kueri.order('urutan')
       const peta = new Map((qs || []).map((q) => [q.id, q]))
@@ -264,7 +264,7 @@ function SoalTayang({ q, durasi, sid, totalPemain, onHabis, sibuk }) {
   const instruksi = { detektif_spj: 'Temukan bagian yang janggal di HP kalian', susun_alur: 'Susun langkahnya di HP kalian', dilema: 'Apa yang sebaiknya dilakukan? Pilih di HP kalian' }[q.game]
   return (
     <>
-      <PitaSDG sdg={q.sdg} />
+      <PitaSDG sdg={q.sdg} topik={q.topik} />
       <section className="baris-timer">
         <div className="timer" role="timer" aria-label={`Sisa waktu ${sisa} detik`}>{sisa}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

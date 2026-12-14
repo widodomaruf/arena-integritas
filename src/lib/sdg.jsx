@@ -56,7 +56,7 @@ export function RingkasanSDG({ soal }) {
 }
 
 /** Pita di atas soal tayang: SDG dampak (bila soal berlabel) dan G / SDG 16.5. */
-export function PitaSDG({ sdg }) {
+export function PitaSDG({ sdg, topik }) {
   const daftar = (sdg || []).filter((n) => SDG[n])
   if (!daftar.length) return null
   return (
@@ -64,7 +64,7 @@ export function PitaSDG({ sdg }) {
       {daftar.map((n) => (
         <span key={n} className="pita-sdg-item">
           <b style={{ background: SDG[n].warna, color: SDG[n].teks }}>{n}</b>
-          <span><small>Dampak korupsi pada tujuan global</small>SDG {n} · {SDG[n].nama}</span>
+          <span><small>{topik === 'kejujuran_akademik' ? 'Integritas di dunia pendidikan' : 'Dampak korupsi pada tujuan global'}</small>SDG {n} · {SDG[n].nama}</span>
         </span>
       ))}
       <span className="pita-pil">Pilar S · Sosial</span><span className="pita-pil g">+ G · SDG 16.5</span>
