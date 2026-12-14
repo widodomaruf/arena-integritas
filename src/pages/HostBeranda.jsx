@@ -85,7 +85,7 @@ function TautanPanduan() {
 function TautanGabung() {
   return <>
     <TautanPanduan />
-    <a href="/" onClick={(e) => { e.preventDefault(); pindah('/') }} className="btn sekunder kecil">← Kembali ke halaman PIN</a>
+    <a href="/" onClick={(e) => { e.preventDefault(); pindah('/') }} className="btn sekunder kecil">← Kembali ke beranda</a>
   </>
 }
 

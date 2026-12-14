@@ -38,10 +38,10 @@ export default function Main({ sid }) {
     let ch
     ;(async () => {
       const { data } = await supabase.auth.getSession()
-      if (!data.session) return pindah('/')
+      if (!data.session) return pindah('/gabung')
       const s = await muatSesi()
       const me = await muatSaya()
-      if (!s || !me) return pindah('/')
+      if (!s || !me) return pindah('/gabung')
       ch = supabase.channel(`sesi-${sid}`)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'sessions', filter: `id=eq.${sid}` }, (p) => setSesi(p.new))
         .subscribe()
@@ -130,7 +130,7 @@ export default function Main({ sid }) {
           </div>
         )}
         <p style={{ fontWeight: 700 }}>Terima kasih sudah main jujur. Kalau ragu, tolak dan laporkan.</p>
-        <button className="btn sekunder kecil" onClick={() => pindah('/')}>Gabung sesi lain</button>
+        <button className="btn sekunder kecil" onClick={() => pindah('/gabung')}>Gabung sesi lain</button>
       </Layar>
     )
   }

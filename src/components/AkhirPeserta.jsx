@@ -88,7 +88,7 @@ export function Survei({ sid, onSelesai }) {
         <img src="/bening-senang.svg" alt="" width="140" height="140" />
         <h1 style={{ fontSize: 24, fontWeight: 800 }}>Terima kasih.</h1>
         <p className="muted" style={{ fontWeight: 700 }}>Penilaianmu sudah masuk ke rangkuman fasilitator.</p>
-        <button className="btn sekunder kecil" onClick={() => pindah('/')}>Gabung sesi lain</button>
+        <button className="btn sekunder kecil" onClick={() => pindah('/gabung')}>Gabung sesi lain</button>
       </>
     )
   }

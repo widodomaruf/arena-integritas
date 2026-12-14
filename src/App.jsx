@@ -5,6 +5,7 @@ import { useLenis } from './lib/animasi.jsx'
 import Gabung from './pages/Gabung.jsx'
 import Main from './pages/Main.jsx'
 import HostBeranda from './pages/HostBeranda.jsx'
+import Beranda from './pages/Beranda.jsx'
 import HostSesi from './pages/HostSesi.jsx'
 import LaporanSesi from './pages/LaporanSesi.jsx'
 import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
@@ -64,7 +65,8 @@ export default function App() {
   else if ((mm = path.match(/^\/host\/dokumen\/([0-9a-f-]{36})$/))) el = <DokumenSesi sid={mm[1]} />
   else if (path === '/host/riwayat') el = <RiwayatSemua />
   else if (path.startsWith('/host')) el = <HostBeranda profil={path === '/host/profil'} halaman={path} />
-  else el = <Gabung pinAwal={new URLSearchParams(window.location.search).get('pin') || ''} />
+  else if (path === '/gabung' || new URLSearchParams(window.location.search).get('pin')) el = <Gabung pinAwal={new URLSearchParams(window.location.search).get('pin') || ''} />
+  else el = <Beranda />
 
   return (
     <LazyMotion features={() => import('./lib/fitur-motion.js').then((r) => r.default)} strict>

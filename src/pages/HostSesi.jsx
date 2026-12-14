@@ -27,7 +27,7 @@ export default function HostSesi({ sid }) {
   // Dilema Bercabang: riwayat pilihan mayoritas tiap babak
   const [alur, setAlur] = useState(() => bacaLokal(`ai_dilema_${sid}`, []))
 
-  const urlGabung = `${window.location.origin}/?pin=${sesi?.pin ?? ''}`
+  const urlGabung = `${window.location.origin}/gabung?pin=${sesi?.pin ?? ''}`
   const indeks = INDEKS_AWAL + alur.reduce((s, a) => s + (a.efek || 0), 0)
 
   async function muatPemain() {

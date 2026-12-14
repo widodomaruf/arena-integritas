@@ -42,6 +42,7 @@ export default function Gabung({ pinAwal }) {
   return (
     <div className="halaman" ref={akar}>
       <div style={{ position: 'absolute', top: 12, right: 12 }}><TombolTema /></div>
+      <a href="/" onClick={(e) => { e.preventDefault(); pindah('/') }} className="muted" style={{ position: 'absolute', top: 12, left: 12, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 8px', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>← Beranda</a>
       <main className="hp" style={{ paddingTop: 48 }}>
         <div data-masuk style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
           <h1 style={{ margin: 0 }}><img src="/logo-arnitas.svg" alt="Arnitas" width="218" height="54" /></h1>
