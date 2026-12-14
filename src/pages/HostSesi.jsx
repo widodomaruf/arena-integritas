@@ -419,6 +419,23 @@ function AkhirCerita({ q, alur, indeks, aksi }) {
   )
 }
 
+/** Podium tiga teratas di layar akhir: juara 1 di tengah, 2 di kiri, 3 di kanan. */
+function Podium({ top }) {
+  const urut = [top[1], top[0], top[2]].map((p, k) => p && { p, rank: [2, 1, 3][k] }).filter(Boolean)
+  return (
+    <div className="podium" role="list" aria-label="Tiga teratas">
+      {urut.map(({ p, rank }, k) => (
+        <m.div key={p.id} role="listitem" className={`podium-kolom r${rank}`}
+          initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2 + (rank === 1 ? 0.5 : rank === 2 ? 0.25 : 0), duration: 0.5, ease: 'easeOut' } }}>
+          <span className="podium-nama">{p.nama}</span>
+          <AngkaNaik nilai={p.skor} className="podium-skor" />
+          <span className="podium-alas"><b>{rank}</b></span>
+        </m.div>
+      ))}
+    </div>
+  )
+}
+
 function PapanSkor({ pemain, judul, aksi, akhir, tambahan }) {
   const top = useMemo(() => pemain.slice(0, 5), [pemain])
   return (
@@ -426,7 +443,8 @@ function PapanSkor({ pemain, judul, aksi, akhir, tambahan }) {
       <main style={{ flex: 1, display: 'flex', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'center', flexWrap: 'wrap' }}>
         <section style={{ flex: '1 1 520px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h1 style={{ fontSize: 'clamp(36px, 4.4vw, 56px)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 8 }}>{judul}</h1>
-          {top.map((p, i) => (
+          {akhir && top.length > 0 && <Podium top={top.slice(0, 3)} />}
+          {top.map((p, i) => (akhir && i < 3) ? null : (
             <m.div key={p.id} layout transition={{ type: 'spring', stiffness: 380, damping: 32 }}
               initial={{ opacity: 0, x: -48 }} animate={{ opacity: 1, x: 0, transition: { delay: i * 0.09, duration: 0.45, ease: 'easeOut' } }}
               className={`baris-skor ${i === 0 ? 'juara' : ''}`}>

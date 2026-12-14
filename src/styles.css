@@ -256,3 +256,18 @@ button { font-family: inherit; }
 .pita-sdg-item small { display: block; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
 .pita-pil { margin-left: auto; padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 16px; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .28); }
 .pita-pil.g { margin-left: 0; background: #00689D; border-color: #00689D; }
+
+/* Podium juara di layar akhir */
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 1.6vw, 20px); margin: 4px 0 16px; }
+.podium-kolom { flex: 1 1 0; max-width: 240px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.podium-nama { font-size: clamp(18px, 1.9vw, 30px); font-weight: 800; overflow-wrap: anywhere; line-height: 1.15; }
+.podium-skor { font-size: clamp(16px, 1.6vw, 26px); font-weight: 800; color: var(--kuning-teks, #FFC531); }
+.podium-alas { width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; border-radius: 18px 18px 0 0; font-size: clamp(32px, 4vw, 64px); color: #14284B; }
+.podium-kolom.r1 .podium-alas { height: clamp(120px, 20vh, 220px); background: #FFC531; }
+.podium-kolom.r2 .podium-alas { height: clamp(86px, 14vh, 160px); background: #C8D6EE; }
+.podium-kolom.r3 .podium-alas { height: clamp(62px, 10vh, 116px); background: #E8A06A; }
+.podium-kolom.r1 .podium-nama::before { content: "★ "; color: #FFC531; }
+
+/* Batang akurasi per SDG di laporan */
+.bar-sdg { display: inline-block; width: 100%; height: 10px; border-radius: 5px; background: #E5E9F0; vertical-align: middle; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar-sdg > i { display: block; height: 100%; border-radius: 5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

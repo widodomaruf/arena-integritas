@@ -20,6 +20,17 @@ async function ambilSemuaJawaban(sid) {
   return semua
 }
 
+/** Batang akurasi; angka tetap tertulis supaya terbaca di cetakan hitam putih. */
+function BatangAkurasi({ persen, warna }) {
+  if (persen === null || persen === undefined) return <span>–</span>
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span className="bar-sdg" role="img" aria-label={`${persen}% benar`}><i style={{ width: `${persen}%`, background: warna }} /></span>
+      <b style={{ minWidth: 42, textAlign: 'right' }}>{persen}%</b>
+    </div>
+  )
+}
+
 export default function LaporanSesi({ sid }) {
   const [lap, setLap] = useState(null)
   const [err, setErr] = useState('')
@@ -104,11 +115,11 @@ export default function LaporanSesi({ sid }) {
         <section aria-label="Kontribusi ESG dan SDG">
           <h2>Kontribusi ESG dan SDG</h2>
           <table>
-            <thead><tr><th scope="col">Tujuan</th><th scope="col" style={{ width: 90, textAlign: 'right' }}>Soal</th><th scope="col" style={{ width: 120, textAlign: 'right' }}>Rata-rata benar</th></tr></thead>
+            <thead><tr><th scope="col">Tujuan</th><th scope="col" style={{ width: 70, textAlign: 'right' }}>Soal</th><th scope="col" style={{ width: 170 }}>Akurasi</th></tr></thead>
             <tbody>
-              <tr><td><b>Tata kelola (G) · SDG 16.5</b> Mengurangi korupsi dan suap dalam segala bentuknya.</td><td style={{ textAlign: 'right' }}>{soal.length}</td><td style={{ textAlign: 'right' }}>{rata === null ? '–' : `${rata}%`}</td></tr>
+              <tr><td><b>Tata kelola (G) · SDG 16.5</b> Mengurangi korupsi dan suap dalam segala bentuknya.</td><td style={{ textAlign: 'right' }}>{soal.length}</td><td><BatangAkurasi persen={rata} warna="#00689D" /></td></tr>
               {hitungSDG(soal.map((x) => ({ sdg: x.q.sdg, persen: x.persen }))).map(({ n, jumlah, akurasi }) => (
-                <tr key={n}><td><b style={{ borderLeft: `6px solid ${SDG[n].warna}`, paddingLeft: 8 }}>SDG {n} · {SDG[n].nama}</b> Dampak sosial korupsi.</td><td style={{ textAlign: 'right' }}>{jumlah}</td><td style={{ textAlign: 'right' }}>{akurasi === null ? '–' : `${akurasi}%`}</td></tr>
+                <tr key={n}><td><b style={{ borderLeft: `6px solid ${SDG[n].warna}`, paddingLeft: 8 }}>SDG {n} · {SDG[n].nama}</b> Dampak sosial korupsi.</td><td style={{ textAlign: 'right' }}>{jumlah}</td><td><BatangAkurasi persen={akurasi} warna={SDG[n].warna} /></td></tr>
               ))}
             </tbody>
           </table>
