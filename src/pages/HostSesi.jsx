@@ -58,7 +58,7 @@ export default function HostSesi({ sid }) {
     return () => { clearInterval(cadangan); if (ch) supabase.removeChannel(ch) }
   }, [sid])
 
-  useEffect(() => { if (sesi?.pin) QRCode.toDataURL(urlGabung, { margin: 1, width: 480, color: { dark: '#14284B', light: '#FFFFFF' } }).then(setQr) }, [sesi?.pin])
+  useEffect(() => { if (sesi?.pin) QRCode.toDataURL(urlGabung, { margin: 1, width: 960, color: { dark: '#0E1F3E', light: '#FFFFFF' } }).then(setQr) }, [sesi?.pin])
 
   const prepost = sesi?.mode_jalan === 'pre_post'
   const uji = prepost && (sesi?.tahap === 'pre' || sesi?.tahap === 'post')
@@ -154,21 +154,23 @@ export default function HostSesi({ sid }) {
       <>
         <main style={{ flex: 1, display: 'flex', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'center', flexWrap: 'wrap' }}>
           <section style={{ flex: '1 1 480px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <p className="muted" style={{ fontSize: 26, fontWeight: 700 }}>Buka di HP kamu</p>
-            <p style={{ fontSize: 'clamp(24px, 3vw, 40px)', fontWeight: 800, color: 'var(--toska)', wordBreak: 'break-all' }}>{window.location.host}</p>
-            <p className="muted" style={{ fontSize: 26, fontWeight: 700 }}>lalu masukkan PIN</p>
-            <p className="pin-besar">{pinSpasi(sesi.pin)}</p>
+            <p className="muted" style={{ fontSize: 'clamp(22px, 2vw, 34px)', fontWeight: 700 }}>Buka di HP kamu</p>
+            <p className="alamat-gabung">{window.location.host}</p>
+            <p className="muted" style={{ fontSize: 'clamp(22px, 2vw, 34px)', fontWeight: 700, marginTop: 8 }}>lalu masukkan PIN, atau pindai kode QR</p>
+            <p className="pin-kotak" aria-label={`PIN ${pinSpasi(sesi.pin)}`}>
+              {String(sesi.pin).split('').map((d, i) => <i key={i} aria-hidden="true" className={`pk${[0, 1, 2, 0, 1, 3][i % 6]}${i === 3 ? ' sela' : ''}`}>{d}</i>)}
+            </p>
           </section>
-          <aside style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            {qr && <img src={qr} alt={`Kode QR menuju ${urlGabung}`} width="240" height="240" style={{ borderRadius: 'var(--radius-lg)', background: '#fff', padding: 12 }} />}
-            <span className="muted" style={{ fontWeight: 700 }}>atau pindai kode ini</span>
+          <aside style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, margin: '0 auto' }}>
+            {qr && <div className="qr-cincin"><div className="qr-kartu"><img src={qr} alt={`Kode QR menuju ${urlGabung}`} /></div></div>}
+            <p className="qr-cap">Pindai untuk bergabung<span className="muted" style={{ display: 'block', fontSize: '0.65em', fontWeight: 600, marginTop: 4 }}>Arahkan kamera HP ke kode ini</span></p>
           </aside>
         </main>
         <footer className="kartu-besar" style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
           <img src="/bening-senang.svg" alt="" width="80" height="80" />
           <div style={{ flex: '1 1 300px', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {pemain.length === 0 && <span className="muted" style={{ fontWeight: 700 }}>Menunggu peserta bergabung…</span>}
-            {pemain.map((p) => <span key={p.id} className="chip">{p.nama}</span>)}
+            {pemain.map((p, i) => <span key={p.id} className={`chip w${i % 5}`}>{p.nama}</span>)}
           </div>
           <button className="btn tekan" disabled={sibuk || daftar.length === 0 || pemain.length === 0} onClick={mulai}>{uji ? `Mulai ${NAMA_UJI[sesi.tahap].toLowerCase()}` : prepost ? 'Mulai permainan' : 'Mulai'}</button>
         </footer>
@@ -199,8 +201,9 @@ export default function HostSesi({ sid }) {
   }
 
   return (
-    <div className="host">
+    <div className="host proyektor">
       {kepala}
+      <div className="stripe-opsi" aria-hidden="true" />
       {prepost && <JalurTahap tahap={sesi.tahap} status={sesi.status} survei={sesi.survei_aktif} />}
       {isi}
       {err && <p className="error" role="alert">{err}</p>}
