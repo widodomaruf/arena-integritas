@@ -122,12 +122,12 @@ export default function Beranda() {
       <section id="sdg" className="ber-pita ber-navy" aria-labelledby="ber-sdg">
         <div className="ber-isi">
           <span className="ber-eyebrow" style={{ color: '#FFC531' }}>ESG dan SDG</span>
-          <h2 id="ber-sdg" className="ber-h2" style={{ color: '#FFFFFF' }}>Setiap soal ikut mendukung tata kelola yang bersih.</h2>
-          <p className="ber-lead" style={{ color: '#C8D6EE' }}>Semua soal berlabel tata kelola (G) dan SDG 16.5. Soal tertentu juga menunjukkan dampak korupsi pada kemiskinan, kelaparan, kesehatan, dan pendidikan.</p>
+          <h2 id="ber-sdg" className="ber-h2" style={{ color: '#FFFFFF' }}>Sesi ikut mendukung tata kelola yang bersih.</h2>
+          <p className="ber-lead" style={{ color: '#C8D6EE' }}>Pilar utama sesi adalah tata kelola (G) dan SDG 16.5. Soal tertentu juga menunjukkan dampak korupsi pada kemiskinan, kelaparan, kesehatan, dan pendidikan.</p>
           <div className="ber-g">
             <span style={{ background: '#14284B', color: '#FFC531' }}><IkonSDG k="g" size={36} /></span>
-            <div><b>G · Tata kelola · SDG 16.5</b><p>Pilar utama di semua soal: menolak suap dan gratifikasi, melapor, dan menjaga akuntabilitas.</p></div>
-            <em>Semua soal</em>
+            <div><b>G · Tata kelola · SDG 16.5</b><p>Pilar utama sesi: menolak suap dan gratifikasi, melapor, dan menjaga akuntabilitas.</p></div>
+            <em>Ringkasan sesi</em>
           </div>
           <div className="ber-sdg4">
             {[1, 2, 3, 4].map((n) => (
@@ -138,7 +138,7 @@ export default function Beranda() {
               </div>
             ))}
           </div>
-          <p className="ber-catatan">Saat bermain, pita SDG tampil di atas soal. Di akhir sesi, peserta melihat ringkasan dukungan mereka, dan fasilitator mendapat tabel akurasi per SDG di laporan.</p>
+          <p className="ber-catatan">Saat bermain, SDG tidak ditampilkan di setiap soal. Di akhir sesi, peserta melihat ringkasan dukungan mereka, dan fasilitator mendapat tabel akurasi per SDG di laporan.</p>
         </div>
       </section>
 
