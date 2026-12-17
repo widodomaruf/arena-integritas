@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { pindah } from '../App.jsx'
 import { supabase, NAMA_SESI, pesanError } from '../supabase.js'
 import { muatSesiLengkap, judulSesi } from '../lib/dokumen.js'
+import { PilihKomitmen } from '../lib/komitmen.jsx'
 
 const BAGIAN = [['tujuan', 'Tujuan', 3], ['sasaran', 'Sasaran', 1], ['materi', 'Materi', 2], ['metode', 'Metode', 2], ['alat', 'Alat ukur', 2], ['tempat', 'Tempat', 1], ['jam', 'Waktu', 1], ['panitia', 'Panitia', 2]]
 
@@ -92,12 +93,7 @@ export default function RencanaSesi({ sid }) {
           <input type="checkbox" checked={f.komitmen_aktif} onChange={(e) => { setF({ ...f, komitmen_aktif: e.target.checked }); setPesan('') }} style={{ width: 18, height: 18, margin: 0 }} />
           Sertakan komitmen SDG/ESG di rencana ini (pilihan fasilitator)
         </label>
-        {f.komitmen_aktif && (
-          <label htmlFor="komitmen" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontWeight: 800 }}>Komitmen</span>
-            <textarea id="komitmen" rows={4} maxLength={3000} value={f.komitmen} onChange={set('komitmen')} />
-          </label>
-        )}
+        {f.komitmen_aktif && <PilihKomitmen nilai={f.komitmen} ubah={(v) => { setF({ ...f, komitmen: v }); setPesan('') }} />}
       </fieldset>
       <fieldset style={{ border: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <legend style={{ fontWeight: 800, marginBottom: 6 }}>Referensi bacaan (tautan)</legend>

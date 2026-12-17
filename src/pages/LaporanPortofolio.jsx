@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { pindah } from '../App.jsx'
 import { supabase, pesanError } from '../supabase.js'
 import { muatSesiLengkap, judulSesi, htmlLaporan, unduhWord, cetakPdf } from '../lib/dokumen.js'
+import { PilihKomitmen } from '../lib/komitmen.jsx'
 
 const KOMPONEN = [
   ['Dasar dan tujuan', (d) => !!d.s.rencana?.tujuan],
@@ -94,7 +95,7 @@ export default function LaporanPortofolio({ sid }) {
           <input type="checkbox" checked={f.komitmen_aktif} onChange={(e) => { setF({ ...f, komitmen_aktif: e.target.checked }); setPesan('') }} style={{ width: 18, height: 18, margin: 0 }} />
           Sertakan komitmen SDG/ESG di laporan ini (pilihan fasilitator)
         </label>
-        {f.komitmen_aktif && <Isian id="komitmen" label="Komitmen" nilai={f.komitmen} ubah={set('komitmen')} baris={4} />}
+        {f.komitmen_aktif && <PilihKomitmen nilai={f.komitmen} ubah={(v) => { setF({ ...f, komitmen: v }); setPesan('') }} />}
       </fieldset>
 
       <fieldset style={{ border: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
