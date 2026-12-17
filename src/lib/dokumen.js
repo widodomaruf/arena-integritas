@@ -82,6 +82,12 @@ function tandaTangan(d) {
 <p>No. Registrasi PAKSI: ${i.noreg ? esc(i.noreg) : '..................'}</p></div>`
 }
 
+/** Daftar tautan referensi; kosong menghasilkan string kosong. */
+function blokTautan(daftar) {
+  const li = (daftar || []).map((t) => `<li>${esc(t.judul || t.url)}: ${esc(t.url)}</li>`).join('')
+  return li ? `<ul>${li}</ul>` : ''
+}
+
 export function htmlRencana(d) {
   const r = d.s.rencana || {}
   const jadwal = (r.jadwal || []).map((j) => `<tr><td>${esc(j.nama)}</td><td>${esc(j.waktu)}</td></tr>`).join('')
@@ -89,7 +95,8 @@ export function htmlRencana(d) {
 <h2>Tujuan</h2>${par(r.tujuan)}<h2>Sasaran</h2>${par(r.sasaran)}<h2>Materi</h2>${par(r.materi)}<h2>Metode</h2>${par(r.metode)}
 <h2>Alat ukur</h2>${par(r.alat)}<h2>Tempat dan waktu</h2>${par([r.tempat, r.jam].filter(Boolean).join(' · '))}
 <h2>Panitia dan sarana</h2>${par([r.panitia, Array.isArray(r.sarana) ? r.sarana.join(', ') : r.sarana].filter(Boolean).join('\n'))}
-<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>${tandaTangan(d)}`)
+<h2>Susunan acara</h2><table><tr><th>Kegiatan</th><th>Waktu</th></tr>${jadwal}</table>
+${r.komitmen_aktif && r.komitmen ? `<h2>Komitmen SDG/ESG</h2>${par(r.komitmen)}` : ''}${blokTautan(r.tautan) ? `<h2>Referensi bacaan</h2>${blokTautan(r.tautan)}` : ''}${tandaTangan(d)}`)
 }
 
 export function htmlEvaluasi(d) {
@@ -111,14 +118,14 @@ ${(ev.saran || []).length ? `<h2>Saran peserta</h2><ul>${ev.saran.map((x) => `<l
 export function htmlLaporan(d) {
   const l = d.lap || {}
   const ev = d.ev
-  const tautan = (l.tautan || []).map((t) => `<li>${esc(t.judul || t.url)}: ${esc(t.url)}</li>`).join('')
   return bungkus('Laporan kegiatan', `${kop('Laporan kegiatan penyuluhan', d)}
 <h2>Rencana kegiatan</h2>${blokRencana(d, true)}
 <h2>Pelaksanaan</h2>${par(`Tempat: ${l.tempat || d.s.rencana?.tempat || '[belum diisi]'}\nPenyelenggara: ${l.penyelenggara || '[belum diisi]'}`)}
 <h2>Peserta dan hasil</h2>${par(`${ev.peserta} peserta mengikuti ${ev.soal} soal selama sekitar ${ev.menit ?? '-'} menit.`)}
 ${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}
 <h2>Ringkasan materi</h2>${par(l.ringkasan_materi)}<h2>Kesimpulan</h2>${par(l.kesimpulan)}<h2>Rekomendasi</h2>${par(l.rekomendasi)}
-<h2>Dokumentasi dan tautan</h2>${tautan ? `<ul>${tautan}</ul>` : '<p>-</p>'}${tandaTangan(d)}`)
+${l.komitmen_aktif && l.komitmen ? `<h2>Komitmen SDG/ESG</h2>${par(l.komitmen)}` : ''}
+<h2>Dokumentasi dan tautan</h2>${blokTautan(l.tautan) || '<p>-</p>'}${tandaTangan(d)}`)
 }
 
 export function unduhWord(nama, html) {

@@ -14,7 +14,7 @@ const KOMPONEN = [
   ['Rekomendasi', (d) => !!d.f.rekomendasi.trim()],
   ['Dokumentasi/tautan', (d) => d.f.tautan.some((t) => t.url.trim())],
 ]
-const BATAS = { tempat: 200, penyelenggara: 200, ringkasan_materi: 3000, kesimpulan: 3000, rekomendasi: 3000 }
+const BATAS = { tempat: 200, penyelenggara: 200, ringkasan_materi: 3000, kesimpulan: 3000, rekomendasi: 3000, komitmen: 3000 }
 
 function Isian({ id, label, nilai, ubah, baris }) {
   return (
@@ -39,7 +39,8 @@ export default function LaporanPortofolio({ sid }) {
       const l = x.lap || {}
       setD(x)
       setF({ tempat: l.tempat ?? x.s.rencana?.tempat ?? '', penyelenggara: l.penyelenggara ?? '', ringkasan_materi: l.ringkasan_materi ?? x.s.rencana?.materi ?? '',
-        kesimpulan: l.kesimpulan ?? '', rekomendasi: l.rekomendasi ?? '', tautan: Array.isArray(l.tautan) && l.tautan.length ? l.tautan : [{ judul: '', url: '' }] })
+        kesimpulan: l.kesimpulan ?? '', rekomendasi: l.rekomendasi ?? '', komitmen_aktif: !!l.komitmen_aktif, komitmen: l.komitmen ?? '',
+        tautan: Array.isArray(l.tautan) && l.tautan.length ? l.tautan : [{ judul: '', url: '' }] })
     }).catch((e) => setErr(pesanError(e)))
   }, [sid])
 
@@ -56,7 +57,7 @@ export default function LaporanPortofolio({ sid }) {
     setSibuk(true); setErr('')
     const { error } = await supabase.from('session_reports').upsert({
       session_id: sid, tempat: f.tempat.trim(), penyelenggara: f.penyelenggara.trim(), ringkasan_materi: f.ringkasan_materi.trim(),
-      kesimpulan: f.kesimpulan.trim(), rekomendasi: f.rekomendasi.trim(), tautan: tautanBersih, updated_at: new Date().toISOString(),
+      kesimpulan: f.kesimpulan.trim(), rekomendasi: f.rekomendasi.trim(), komitmen_aktif: f.komitmen_aktif, komitmen: f.komitmen.trim(), tautan: tautanBersih, updated_at: new Date().toISOString(),
     })
     setSibuk(false)
     if (error) { setErr(pesanError(error)); return }
@@ -86,6 +87,15 @@ export default function LaporanPortofolio({ sid }) {
       <Isian id="ringkasan_materi" label="Ringkasan materi" nilai={f.ringkasan_materi} ubah={set('ringkasan_materi')} baris={4} />
       <Isian id="kesimpulan" label="Kesimpulan" nilai={f.kesimpulan} ubah={set('kesimpulan')} baris={4} />
       <Isian id="rekomendasi" label="Rekomendasi tindak lanjut" nilai={f.rekomendasi} ubah={set('rekomendasi')} baris={4} />
+
+      <fieldset style={{ border: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <legend style={{ fontWeight: 800, marginBottom: 6 }}>Komitmen SDG/ESG</legend>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 }}>
+          <input type="checkbox" checked={f.komitmen_aktif} onChange={(e) => { setF({ ...f, komitmen_aktif: e.target.checked }); setPesan('') }} style={{ width: 18, height: 18, margin: 0 }} />
+          Sertakan komitmen SDG/ESG di laporan ini (pilihan fasilitator)
+        </label>
+        {f.komitmen_aktif && <Isian id="komitmen" label="Komitmen" nilai={f.komitmen} ubah={set('komitmen')} baris={4} />}
+      </fieldset>
 
       <fieldset style={{ border: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <legend style={{ fontWeight: 800, marginBottom: 6 }}>Dokumentasi dan tautan</legend>
