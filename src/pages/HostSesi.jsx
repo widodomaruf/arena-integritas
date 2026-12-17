@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { RingkasanSDG, PitaSDG } from '../lib/sdg.jsx'
+import { RingkasanSDG } from '../lib/sdg.jsx'
 import * as m from 'motion/react-m'
 import { AngkaNaik } from '../lib/animasi.jsx'
 import { supabase, GAMES, NAMA_SESI, pesanError, durasiEfektif } from '../supabase.js'
@@ -264,7 +264,6 @@ function SoalTayang({ q, durasi, sid, totalPemain, onHabis, sibuk }) {
   const instruksi = { detektif_spj: 'Temukan bagian yang janggal di HP kalian', susun_alur: 'Susun langkahnya di HP kalian', dilema: 'Apa yang sebaiknya dilakukan? Pilih di HP kalian' }[q.game]
   return (
     <>
-      <PitaSDG sdg={q.sdg} topik={q.topik} />
       <section className="baris-timer">
         <div className="timer" role="timer" aria-label={`Sisa waktu ${sisa} detik`}>{sisa}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
