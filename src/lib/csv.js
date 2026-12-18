@@ -75,9 +75,9 @@ export async function unduhHasilKuis(sid) {
   }
 
   const matriks = [
-    ['nama', 'id_peserta', 'skor_total', 'benar_persen', ...kolom.map((k) => k.key)],
-    ['topik', '', '', '', ...kolom.map((k) => k.topik)],
-    ['soal', '', '', '', ...kolom.map((k) => k.prompt)],
+    ['topik', '', ...kolom.map((k) => k.topik), '', ''],
+    ['soal', '', ...kolom.map((k) => k.prompt), '', ''],
+    ['nama', 'id_peserta', ...kolom.map((k) => k.key), 'skor_total', 'benar_persen'],
   ]
   const jumlahYa = new Map(kolom.map((k) => [k.key, 0]))
   const jumlahDijawab = new Map(kolom.map((k) => [k.key, 0]))
@@ -91,11 +91,11 @@ export async function unduhHasilKuis(sid) {
       if (nilai[i] === 'Ya') { ya++; jumlahYa.set(k.key, jumlahYa.get(k.key) + 1) }
     })
     const persen = dijawab ? Math.round((ya / dijawab) * 100) : ''
-    matriks.push([p.nama, p.id, p.skor, persen, ...nilai])
+    matriks.push([p.nama, p.id, ...nilai, p.skor, persen])
   }
   matriks.push([])
-  matriks.push(['Jumlah benar', '', '', '', ...kolom.map((k) => jumlahYa.get(k.key))])
-  matriks.push(['Persen benar', '', '', '', ...kolom.map((k) => (jumlahDijawab.get(k.key) ? Math.round((jumlahYa.get(k.key) / jumlahDijawab.get(k.key)) * 100) : ''))])
+  matriks.push(['Jumlah benar', '', ...kolom.map((k) => jumlahYa.get(k.key)), '', ''])
+  matriks.push(['Persen benar', '', ...kolom.map((k) => (jumlahDijawab.get(k.key) ? Math.round((jumlahYa.get(k.key) / jumlahDijawab.get(k.key)) * 100) : '')), '', ''])
 
   unduhMatriks(`hasil-kuis-${sid.slice(0, 8)}`, matriks)
 }
