@@ -22,25 +22,40 @@ export function unduhCsv(nama, kolom, baris) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }
 
-/** Hasil kuis: satu baris per jawaban peserta. Dipakai di Riwayat sesi dan Dokumen portofolio. */
+/** Hasil kuis: satu baris per peserta, satu kolom per soal (Ya/Tidak). Soal pre dan post dibedakan dari tahapnya. */
 export async function unduhHasilKuis(sid) {
   const semua = []
   for (let dari = 0; ; dari += 1000) {
-    const { data, error } = await supabase.from('answers').select('player_id, question_id, tahap, benar, jawaban, waktu_ms, poin, created_at').eq('session_id', sid).order('created_at').range(dari, dari + 999)
+    const { data, error } = await supabase.from('answers').select('player_id, question_id, tahap, benar, created_at').eq('session_id', sid).order('created_at').range(dari, dari + 999)
     if (error) throw error
     semua.push(...data)
     if (data.length < 1000) break
   }
-  const { data: pemain } = await supabase.from('players').select('id, nama, skor').eq('session_id', sid)
-  const namaPemain = new Map((pemain || []).map((p) => [p.id, p]))
-  const { data: qs } = semua.length ? await supabase.from('questions').select('id, kode, topik, prompt').in('id', [...new Set(semua.map((a) => a.question_id))]) : { data: [] }
-  const peta = new Map((qs || []).map((q) => [q.id, q]))
-  const baris = semua.map((a) => {
-    const p = namaPemain.get(a.player_id) || {}
-    const q = peta.get(a.question_id) || {}
-    return { nama: p.nama, skor_total: p.skor, tahap: a.tahap, kode_soal: q.kode, topik: q.topik, soal: q.prompt, benar: a.benar ? 'Ya' : 'Tidak', jawaban: a.jawaban, waktu_ms: a.waktu_ms, poin: a.poin, waktu: a.created_at }
+  const { data: pemain, error: errPemain } = await supabase.from('players').select('id, nama, skor').eq('session_id', sid).order('nama')
+  if (errPemain) throw errPemain
+  const { data: qs } = semua.length ? await supabase.from('questions').select('id, kode').in('id', [...new Set(semua.map((a) => a.question_id))]) : { data: [] }
+  const kodeSoal = new Map((qs || []).map((q) => [q.id, q.kode || q.id.slice(0, 8)]))
+
+  // Kolom: satu per (soal, tahap), urut kemunculan pertama.
+  const kolomKey = []
+  const kolomSet = new Set()
+  for (const a of semua) {
+    const key = `${kodeSoal.get(a.question_id)} (${a.tahap || 'main'})`
+    if (!kolomSet.has(key)) { kolomSet.add(key); kolomKey.push(key) }
+  }
+  const per = new Map()
+  for (const a of semua) {
+    const key = `${kodeSoal.get(a.question_id)} (${a.tahap || 'main'})`
+    if (!per.has(a.player_id)) per.set(a.player_id, {})
+    per.get(a.player_id)[key] = a.benar === null ? '' : a.benar ? 'Ya' : 'Tidak'
+  }
+  const baris = (pemain || []).map((p) => {
+    const isi = per.get(p.id) || {}
+    const r = { nama: p.nama, skor_total: p.skor }
+    for (const k of kolomKey) r[k] = isi[k] ?? ''
+    return r
   })
-  unduhCsv(`hasil-kuis-${sid.slice(0, 8)}`, ['nama', 'skor_total', 'tahap', 'kode_soal', 'topik', 'soal', 'benar', 'jawaban', 'waktu_ms', 'poin', 'waktu'], baris)
+  unduhCsv(`hasil-kuis-${sid.slice(0, 8)}`, ['nama', 'skor_total', ...kolomKey], baris)
 }
 
 /** Survei evaluasi: satu baris per responden, anonim. */
