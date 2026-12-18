@@ -6,6 +6,16 @@ import { ambilProfil } from './Profil.jsx'
 const STATUS = { lobby: 'Menunggu peserta', running: 'Sedang berjalan', reveal: 'Sedang berjalan' }
 const tanggal = (t) => (t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
 
+/** Tombol ikon: tulisan keterangan muncul saat kursor didekatkan dan dibaca pembaca layar. */
+function IkonTombol({ judul, onClick, warna = 'var(--toska-strong)', children }) {
+  return (
+    <button type="button" className="btn sekunder kecil" title={judul} aria-label={judul} onClick={onClick}
+      style={{ width: 44, height: 44, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: warna, borderColor: warna }}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+    </button>
+  )
+}
+
 export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, bukaLobi }) {
   const tersimpan = s.disimpan === 'true' && s.status === 'lobby'
   const judul = s.judul || NAMA_SESI[s.game] || s.game
@@ -19,7 +29,6 @@ export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, buk
           <span style={{ fontWeight: 800 }}>{judul}</span>
           <span className="muted" style={{ fontSize: 15 }}>PIN {s.pin} · {tanggal(selesai ? s.ended_at || s.created_at : s.created_at)}{!selesai && ` · ${tersimpan ? 'Tersimpan, belum dibuka' : STATUS[s.status] || s.status}`}</span>
         </span>
-        {selesai && <span aria-hidden className="panah">›</span>}
       </a>
       {mau ? (
         <span className="konfirmasi-hapus" role="group" aria-label={`Konfirmasi hapus sesi PIN ${s.pin}`}>
@@ -31,8 +40,9 @@ export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, buk
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {!selesai && <button type="button" className="btn tekan kecil" disabled={sibuk} onClick={buka}>{tersimpan ? 'Buka lobi' : 'Lanjutkan'}</button>}
           {selesai && s.mode_jalan === 'pre_post' && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${s.id}`)}>Evaluasi</button>}
-          {selesai && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/dokumen/${s.id}`)}>Dokumen</button>}
-          <button type="button" className="btn teks" onClick={() => setKonfirmasi(s.id)} aria-label={`Hapus sesi PIN ${s.pin}`}>Hapus</button>
+          {selesai && <IkonTombol judul="Lihat laporan" onClick={() => pindah(`/host/riwayat/${s.id}`)}><path d="M4 20V11M10 20V5M16 20v-8M22 20H2" /></IkonTombol>}
+          {selesai && <IkonTombol judul="Dokumen" warna="var(--navy, #14284B)" onClick={() => pindah(`/host/dokumen/${s.id}`)}><path d="M14 3H6v18h12V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></IkonTombol>}
+          <IkonTombol judul="Hapus" warna="var(--salah)" onClick={() => setKonfirmasi(s.id)}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></IkonTombol>
         </span>
       )}
     </li>
