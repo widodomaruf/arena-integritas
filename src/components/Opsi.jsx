@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const BENTUK = {
   lingkaran: <circle cx="20" cy="20" r="17" />,
@@ -54,10 +54,23 @@ export function daftarOpsi(q) {
   return []
 }
 
+/** Jawaban terkirim saat jari atau kursor dilepas di atas tombol. Tahan atau geser keluar dulu tidak mengirim. */
 export function TombolOpsi({ o, onClick, disabled, redup, dipilih, children }) {
+  const pointer = useRef(null)
+  const mulai = (e) => { if (!disabled) pointer.current = e.pointerId }
+  const batal = () => { pointer.current = null }
+  const lepas = (e) => {
+    if (disabled || pointer.current !== e.pointerId) return
+    pointer.current = null
+    const r = e.currentTarget.getBoundingClientRect()
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) onClick(e)
+  }
+  // Enter atau Spasi di keyboard memicu click tanpa pointer (detail 0).
+  const klik = (e) => { if (e.detail === 0) onClick(e) }
   return (
     <button type="button" className={`opsi tekan ${o.kelas || ''} ${redup ? 'redup' : ''} ${dipilih ? 'dipilih' : ''}`}
-      onClick={onClick} disabled={disabled} aria-pressed={dipilih || undefined}>
+      onPointerDown={mulai} onPointerUp={lepas} onPointerLeave={batal} onPointerCancel={batal} onClick={klik}
+      disabled={disabled} aria-pressed={dipilih || undefined} style={{ touchAction: 'manipulation' }}>
       {o.bentuk && <Bentuk jenis={o.bentuk} />}
       {o.ikon && <Ikon nama={o.ikon} size={26} />}
       {o.huruf && <span className="huruf">{o.huruf}</span>}

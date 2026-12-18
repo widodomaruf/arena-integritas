@@ -4,6 +4,7 @@ import { supabase, GAMES, NAMA_SESI, durasiEfektif, pesanError } from '../supaba
 import { pindah } from '../App.jsx'
 import { ambilProfil } from './Profil.jsx'
 import { SDG, hitungSDG } from '../lib/sdg.jsx'
+import { unduhCsv } from '../lib/csv.js'
 
 const angka = (n) => (n ?? 0).toLocaleString('id-ID')
 const tgl = (t) => new Date(t).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -67,6 +68,28 @@ export default function LaporanSesi({ sid }) {
   if (!lap) return <div className="host"><p className="muted">Memuat laporan…</p></div>
 
   const { s, pemain, soal, profil } = lap
+
+  /** Satu baris per jawaban peserta: nama, soal, benar/salah, jawaban, dan waktu. */
+  async function unduhHasilKuis() {
+    try {
+      const semua = []
+      for (let dari = 0; ; dari += 1000) {
+        const { data, error } = await supabase.from('answers').select('player_id, question_id, tahap, benar, jawaban, waktu_ms, poin, created_at').eq('session_id', sid).order('created_at').range(dari, dari + 999)
+        if (error) throw error
+        semua.push(...data)
+        if (data.length < 1000) break
+      }
+      const namaPemain = new Map(pemain.map((p) => [p.id, p]))
+      const { data: qs } = await supabase.from('questions').select('id, kode, topik, prompt').in('id', [...new Set(semua.map((a) => a.question_id))])
+      const peta = new Map((qs || []).map((q) => [q.id, q]))
+      const baris = semua.map((a) => {
+        const p = namaPemain.get(a.player_id) || {}
+        const q = peta.get(a.question_id) || {}
+        return { nama: p.nama, skor_total: p.skor, tahap: a.tahap, kode_soal: q.kode, topik: q.topik, soal: q.prompt, benar: a.benar ? 'Ya' : 'Tidak', jawaban: a.jawaban, waktu_ms: a.waktu_ms, poin: a.poin, waktu: a.created_at }
+      })
+      unduhCsv(`hasil-kuis-${sid.slice(0, 8)}`, ['nama', 'skor_total', 'tahap', 'kode_soal', 'topik', 'soal', 'benar', 'jawaban', 'waktu_ms', 'poin', 'waktu'], baris)
+    } catch (e) { setErr(pesanError(e)) }
+  }
   const nilai = soal.filter((x) => x.persen !== null)
   const rata = nilai.length ? Math.round(nilai.reduce((a, x) => a + x.persen, 0) / nilai.length) : null
   const lama = s.ended_at ? Math.max(1, Math.round((new Date(s.ended_at) - new Date(s.created_at)) / 60000)) : null
@@ -76,7 +99,10 @@ export default function LaporanSesi({ sid }) {
     <div className="host halaman-laporan" ref={akar}>
       <div data-masuk className="no-print" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
         <button className="btn sekunder kecil" onClick={() => pindah('/host')}>← Ruang fasilitator</button>
-        <button className="btn tekan" onClick={() => window.print()}>Cetak PDF</button>
+        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn sekunder" onClick={unduhHasilKuis}>Unduh hasil kuis (CSV)</button>
+          <button className="btn tekan" onClick={() => window.print()}>Cetak PDF</button>
+        </span>
       </div>
       <p className="muted no-print" style={{ fontSize: 15, marginTop: -8 }}>Di kotak cetak, pilih "Simpan sebagai PDF" sebagai printer.</p>
 
