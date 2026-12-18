@@ -3,6 +3,7 @@ import { pindah } from '../App.jsx'
 import { supabase, pesanError } from '../supabase.js'
 import { muatSesiLengkap, judulSesi, htmlLaporan, unduhWord, cetakPdf } from '../lib/dokumen.js'
 import { PilihKomitmen } from '../lib/komitmen.jsx'
+import { unduhHasilKuis } from '../lib/csv.js'
 
 const KOMPONEN = [
   ['Dasar dan tujuan', (d) => !!d.s.rencana?.tujuan],
@@ -33,6 +34,7 @@ export default function LaporanPortofolio({ sid }) {
   const [err, setErr] = useState('')
   const [pesan, setPesan] = useState('')
   const [sibuk, setSibuk] = useState(false)
+  const [tab, setTab] = useState('isi')
 
   useEffect(() => {
     muatSesiLengkap(sid).then((x) => {
@@ -73,9 +75,10 @@ export default function LaporanPortofolio({ sid }) {
         <button className="btn sekunder kecil" onClick={() => pindah('/host')}>← Ruang fasilitator</button>
         <button className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${sid}`)}>Lihat evaluasi</button>
       </div>
-      <header><span className="label">Laporan kegiatan</span><h1 style={{ fontSize: 32, fontWeight: 800 }}>{judulSesi(d.s)}</h1>
+      <header><span className="label">Laporan kegiatan penyuluhan</span><h1 style={{ fontSize: 32, fontWeight: 800 }}>{judulSesi(d.s)}</h1>
         <p className="muted">Angka peserta dan hasil terisi otomatis. Lengkapi bagian yang perlu tulisan Anda.</p></header>
 
+      {tab === 'isi' && (<>
       <section aria-label="Kelengkapan" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 className="label">Kelengkapan laporan ({lengkap.filter(([, ok]) => ok).length} dari {lengkap.length})</h2>
         <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -111,13 +114,25 @@ export default function LaporanPortofolio({ sid }) {
         {f.tautan.length < 10 && <button type="button" className="btn sekunder kecil" style={{ alignSelf: 'flex-start' }} onClick={() => setF({ ...f, tautan: [...f.tautan, { judul: '', url: '' }] })}>Tambah tautan</button>}
       </fieldset>
 
+      </>)}
       {err && <p className="error" role="alert">{err}</p>}
       {pesan && <p role="status" style={{ fontWeight: 700 }}>{pesan}</p>}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <button className="btn tekan" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan laporan'}</button>
-        <button className="btn sekunder" onClick={() => unduhWord('laporan-kegiatan', htmlLaporan(dok))}>Unduh Word</button>
-        <button className="btn sekunder" onClick={() => cetakPdf(htmlLaporan(dok)) || setErr('Izinkan jendela pop-up untuk mencetak PDF.')}>Cetak PDF</button>
-      </div>
+      {tab === 'isi' && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button className="btn tekan" disabled={sibuk} onClick={simpan}>{sibuk ? 'Menyimpan…' : 'Simpan laporan'}</button>
+          <button className="btn sekunder" onClick={() => setTab('laporan')}>Lihat laporan →</button>
+        </div>
+      )}
+      {tab === 'laporan' && (<>
+        <p className="muted" style={{ margin: 0 }}>Pratinjau dari isian terbaru. Simpan dulu agar tersimpan di server.</p>
+        <iframe title="Pratinjau laporan kegiatan" srcDoc={htmlLaporan(dok)} style={{ width: '100%', minHeight: 900, border: '1px solid var(--line)', borderRadius: 12, background: '#fff' }} />
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button className="btn sekunder" onClick={() => setTab('isi')}>← Ubah isian</button>
+          <button className="btn sekunder" onClick={() => unduhWord('laporan-kegiatan', htmlLaporan(dok))}>Unduh Word</button>
+          <button className="btn tekan" onClick={() => cetakPdf(htmlLaporan(dok)) || setErr('Izinkan jendela pop-up untuk mencetak PDF.')}>Cetak PDF</button>
+          <button className="btn sekunder" onClick={() => unduhHasilKuis(sid).catch((e) => setErr(pesanError(e)))}>Unduh hasil kuis (CSV)</button>
+        </div>
+      </>)}
     </main>
   )
 }

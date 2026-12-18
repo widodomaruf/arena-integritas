@@ -7,7 +7,6 @@ import Main from './pages/Main.jsx'
 import HostBeranda from './pages/HostBeranda.jsx'
 import Beranda from './pages/Beranda.jsx'
 import HostSesi from './pages/HostSesi.jsx'
-import LaporanSesi from './pages/LaporanSesi.jsx'
 import EvaluasiSesi from './pages/EvaluasiSesi.jsx'
 import LaporanPortofolio from './pages/LaporanPortofolio.jsx'
 import DokumenSesi from './pages/DokumenSesi.jsx'
@@ -58,7 +57,7 @@ export default function App() {
   let mm, el
   if ((mm = path.match(/^\/main\/([0-9a-f-]{36})$/))) el = <Main sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/([0-9a-f-]{36})$/))) el = <HostSesi sid={mm[1]} />
-  else if ((mm = path.match(/^\/host\/riwayat\/([0-9a-f-]{36})$/))) el = <LaporanSesi sid={mm[1]} />
+  else if ((mm = path.match(/^\/host\/riwayat\/([0-9a-f-]{36})$/))) el = <LaporanPortofolio sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/evaluasi\/([0-9a-f-]{36})$/))) el = <EvaluasiSesi sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/laporan\/([0-9a-f-]{36})$/))) el = <LaporanPortofolio sid={mm[1]} />
   else if ((mm = path.match(/^\/host\/rencana\/([0-9a-f-]{36})$/))) el = <RencanaSesi sid={mm[1]} />

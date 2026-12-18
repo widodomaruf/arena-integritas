@@ -16,7 +16,7 @@ export default function DokumenSesi({ sid }) {
   const laporanAda = !!d.lap?.terkirim_at || !!(d.lap && (d.lap.kesimpulan || d.lap.rekomendasi))
   const DOK = [
     { id: 'rencana', judul: 'Rencana kegiatan', ket: d.s.rencana?.tujuan ? 'Tujuan, sasaran, metode, alat ukur, dan susunan acara.' : 'Sesi lama: bagian yang belum ada dikosongkan. Isi sendiri lewat Ubah.', html: () => htmlRencana(d), siap: true, nama: 'rencana-kegiatan', ubah: `/host/rencana/${sid}` },
-    { id: 'laporan', judul: 'Laporan kegiatan', ket: laporanAda ? 'Berisi ringkasan, kesimpulan, dan rekomendasi Anda.' : 'Belum dilengkapi. Isi dulu kesimpulan dan rekomendasi.', html: () => htmlLaporan(d), siap: true, nama: 'laporan-kegiatan', ubah: `/host/laporan/${sid}` },
+    { id: 'laporan', judul: 'Laporan kegiatan penyuluhan', ket: laporanAda ? 'Berisi ringkasan, kesimpulan, dan rekomendasi Anda.' : 'Belum dilengkapi. Isi dulu kesimpulan dan rekomendasi.', html: () => htmlLaporan(d), siap: true, nama: 'laporan-kegiatan', ubah: `/host/laporan/${sid}` },
     { id: 'evaluasi', judul: 'Evaluasi sesi', ket: 'Hasil pre/post-test dan reaksi peserta (Kirkpatrick level 1 dan 2).', html: () => htmlEvaluasi(d), siap: true, nama: 'evaluasi-sesi', ubah: `/host/evaluasi/${sid}` },
   ]
   return (

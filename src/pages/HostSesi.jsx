@@ -143,7 +143,7 @@ export default function HostSesi({ sid }) {
   const aksiAkhir = (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
       <button className="btn sekunder kecil" onClick={() => pindah('/host')}>Kembali ke ruang fasilitator</button>
-      <button className="btn sekunder kecil" onClick={() => pindah(`/host/riwayat/${sid}`)}>Laporan cetak</button>
+      <button className="btn sekunder kecil" onClick={() => pindah(`/host/laporan/${sid}`)}>Laporan cetak</button>
       <button className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${sid}`)}>Evaluasi sesi</button>
       <button className="btn tekan" onClick={() => pindah(`/host/dokumen/${sid}`)}>Dokumen portofolio</button>
     </div>

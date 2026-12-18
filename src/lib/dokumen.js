@@ -1,23 +1,57 @@
-import { supabase, NAMA_SESI, pesanError } from '../supabase.js'
+import { supabase, NAMA_SESI, GAMES, durasiEfektif, pesanError } from '../supabase.js'
 import { ambilProfil } from '../pages/Profil.jsx'
+import { SDG, hitungSDG } from './sdg.jsx'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const par = (t) => esc(t).split(/\n+/).filter(Boolean).map((x) => `<p>${x}</p>`).join('') || '<p class="kecil">[belum diisi]</p>'
 const tgl = (t) => (t ? new Date(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '-')
+const angka = (n) => (n ?? 0).toLocaleString('id-ID')
 
-/** Muat sesi, profil fasilitator, evaluasi, dan laporan tersimpan milik host. */
+// Supabase membatasi 1000 baris per permintaan, jadi jawaban diambil per halaman.
+async function ambilSemuaJawaban(sid) {
+  const semua = []
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await supabase.from('answers').select('question_id, benar').eq('session_id', sid).range(dari, dari + 999)
+    if (error) throw error
+    semua.push(...data)
+    if (data.length < 1000) break
+  }
+  return semua
+}
+
+/** Papan skor dan hasil per soal, dihitung dari jawaban peserta. */
+async function muatHasil(s) {
+  const [{ data: pemain, error }, jawaban] = await Promise.all([
+    supabase.from('players').select('id, nama, skor').eq('session_id', s.id).order('skor', { ascending: false }),
+    ambilSemuaJawaban(s.id),
+  ])
+  if (error) throw error
+  const dijawab = [...new Set(jawaban.map((a) => a.question_id))]
+  const urut = (s.soal_ids || dijawab).filter((id) => dijawab.includes(id))
+  const { data: qs } = urut.length ? await supabase.from('questions').select('id, game, prompt, payload, durasi_detik, sdg').in('id', urut) : { data: [] }
+  const peta = new Map((qs || []).map((q) => [q.id, q]))
+  const soal = urut.map((id) => peta.get(id)).filter(Boolean).map((q) => {
+    const j = jawaban.filter((a) => a.question_id === q.id)
+    const benar = j.filter((a) => a.benar === true).length
+    return { q, jumlah: j.length, benar, persen: q.game === 'dilema' ? null : j.length ? Math.round((benar / j.length) * 100) : 0 }
+  })
+  return { pemain: pemain || [], soal }
+}
+
+/** Muat sesi, profil fasilitator, evaluasi, hasil peserta, dan laporan tersimpan milik host. */
 export async function muatSesiLengkap(sid) {
   const { data: u } = await supabase.auth.getUser()
   if (!u.user || u.user.is_anonymous) return { login: false }
   const { data: s, error } = await supabase.from('sessions').select('*').eq('id', sid).maybeSingle()
   if (error || !s || s.host_id !== u.user.id) throw new Error('Sesi tidak ditemukan atau bukan milik akun ini.')
-  const [ev, lap, profil] = await Promise.all([
+  const [ev, lap, profil, hasil] = await Promise.all([
     supabase.rpc('get_session_eval', { p_session: sid }),
     supabase.from('session_reports').select('*').eq('session_id', sid).maybeSingle(),
     ambilProfil(u.user.id).catch(() => null),
+    muatHasil(s),
   ])
   if (ev.error) throw new Error(pesanError(ev.error))
-  return { login: true, s, profil, ev: ev.data, lap: lap.data || null }
+  return { login: true, s, profil, ev: ev.data, lap: lap.data || null, pemain: hasil.pemain, soal: hasil.soal }
 }
 
 export const judulSesi = (s) => s.judul || NAMA_SESI[s.game] || s.game
@@ -50,15 +84,21 @@ const kosong = '<span class="kecil">[belum diisi]</span>'
 export const identitas = (p) => ({
   nama: p?.nama || '', skema: p?.skema_paksi ? `Penyuluh Antikorupsi ${p.skema_paksi}` : '', noreg: p?.no_reg_paksi || '', instansi: p?.instansi || '',
 })
+/** Kop seragam untuk rencana, evaluasi, dan laporan: logo Arnitas, judul dokumen, data kegiatan. */
+const LOGO = () => `${location.origin}/logo-arnitas.png`
 const kop = (jenis, d) => {
   const i = identitas(d.profil)
-  return `<div style="text-align:center"><h1 class="judul-dok">${esc(jenis)}</h1><p class="kecil">Arnitas (Arena Integritas)</p><h2 class="nama-kegiatan">${esc(judulSesi(d.s))}</h2>
-<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}</p></div>
-<table><tr><td>Nama kegiatan</td><td>${esc(judulSesi(d.s))}</td></tr>
-<tr><td>Fasilitator</td><td>${i.nama ? esc(i.nama) : kosong}</td></tr>
-<tr><td>Skema PAKSI</td><td>${i.skema ? esc(i.skema) : kosong}</td></tr>
-<tr><td>Nomor Registrasi PAKSI</td><td>${i.noreg ? esc(i.noreg) : kosong}</td></tr>
-<tr><td>Instansi</td><td>${i.instansi ? esc(i.instansi) : kosong}</td></tr></table>`
+  const judul = judulSesi(d.s)
+  return `<div style="text-align:center;border-bottom:2.25pt solid #2CC4B0;padding-bottom:8pt">
+<img src="${LOGO()}" alt="Arnitas" width="242" height="60" style="margin-bottom:6pt">
+<p style="font-size:20pt;font-weight:bold;color:#0B7F73;margin:0;text-transform:uppercase">${esc(jenis)}</p>
+<p style="font-size:18pt;font-weight:bold;margin:6pt 0 4pt">${esc(judul)}</p>
+<p class="kecil">Nama kegiatan: ${esc(judul)}</p>
+<p class="kecil">${esc(tgl(d.s.ended_at || d.s.created_at))}${d.s.pin ? ` · PIN ${esc(d.s.pin)}` : ''}</p>
+<p class="kecil">Fasilitator: ${i.nama ? esc(i.nama) : '[belum diisi]'}</p>
+<p class="kecil">Skema PAKSI: ${i.skema ? esc(i.skema) : '[belum diisi]'}</p>
+<p class="kecil">Nomor Registrasi PAKSI: ${i.noreg ? esc(i.noreg) : '[belum diisi]'}</p>
+${i.instansi ? `<p class="kecil">Instansi: ${esc(i.instansi)}</p>` : ''}</div>`
 }
 
 /** Ringkasan rencana, dipakai ulang di laporan dan evaluasi agar isinya selalu sama dengan rencana. */
@@ -118,13 +158,33 @@ ${(ev.saran || []).length ? `<h2>Saran peserta</h2><ul>${ev.saran.map((x) => `<l
 export function htmlLaporan(d) {
   const l = d.lap || {}
   const ev = d.ev
-  return bungkus('Laporan kegiatan', `${kop('Laporan kegiatan penyuluhan', d)}
-<h2>Rencana kegiatan</h2>${blokRencana(d, true)}
+  const pemain = d.pemain || []
+  const soal = d.soal || []
+  const nilai = soal.filter((x) => x.persen !== null)
+  const rata = nilai.length ? Math.round(nilai.reduce((a, x) => a + x.persen, 0) / nilai.length) : null
+  const lama = d.s.ended_at ? Math.max(1, Math.round((new Date(d.s.ended_at) - new Date(d.s.created_at)) / 60000)) : null
+  const batang = (persen, warna) => (persen == null ? '–' : `<span style="display:inline-block;width:120px;height:9px;background:#E6ECF3;vertical-align:middle"><span style="display:block;width:${persen}%;height:9px;background:${warna}"></span></span> <b>${persen}%</b>`)
+  const kartu = [[pemain.length, 'peserta'], [soal.length, d.s.game === 'dilema' ? 'babak' : 'soal'], [rata == null ? '–' : `${rata}%`, 'rata-rata benar'], [lama ? `${lama} mnt` : '–', 'lama sesi']]
+    .map(([n, k]) => `<td style="width:25%"><b style="font-size:18pt">${n}</b><br><span class="kecil">${k}</span></td>`).join('')
+  const sdg = hitungSDG(soal.map((x) => ({ sdg: x.q.sdg, persen: x.persen })))
+    .map(({ n, jumlah, akurasi }) => `<tr><td><b style="color:${SDG[n].warna}">SDG ${n} · ${esc(SDG[n].nama)}</b> Dampak sosial korupsi.</td><td style="text-align:right">${jumlah}</td><td>${batang(akurasi, SDG[n].warna)}</td></tr>`).join('')
+  const papan = pemain.map((p, k) => `<tr><td>${k + 1}</td><td>${esc(p.nama)}</td><td style="text-align:right">${angka(p.skor)}</td></tr>`).join('')
+  const perSoal = soal.map(({ q, jumlah, benar, persen }, k) => `<tr><td>${k + 1}</td><td>${esc(q.prompt)}<br><span class="kecil">${esc(GAMES[q.game]?.nama || q.game)} · ${durasiEfektif(q, d.s)} dtk</span></td><td style="text-align:right">${persen == null ? 'Tanpa benar/salah' : `${persen}% (${benar}/${jumlah})`}</td></tr>`).join('')
+  return bungkus('Laporan kegiatan penyuluhan', `${kop('Laporan kegiatan penyuluhan', d)}
+
+<h2>Rencana kegiatan</h2>${blokRencana(d, false)}
+<table><tr>${kartu}</tr></table>
+
 <h2>Pelaksanaan</h2>${par(`Tempat: ${l.tempat || d.s.rencana?.tempat || '[belum diisi]'}\nPenyelenggara: ${l.penyelenggara || '[belum diisi]'}`)}
-<h2>Peserta dan hasil</h2>${par(`${ev.peserta} peserta mengikuti ${ev.soal} soal selama sekitar ${ev.menit ?? '-'} menit.`)}
+<h2>Ringkasan materi</h2>${par(l.ringkasan_materi)}
+<h2>Kontribusi ESG dan SDG</h2><table><tr><th>Tujuan</th><th style="text-align:right">Soal</th><th>Akurasi</th></tr>
+<tr><td><b>Tata kelola (G) · SDG 16.5</b> Mengurangi korupsi dan suap dalam segala bentuknya.</td><td style="text-align:right">${soal.length}</td><td>${batang(rata, '#00689D')}</td></tr>${sdg}</table>
 ${catatanAnalisis(ev).map((x) => `<p>${esc(x)}</p>`).join('')}
-<h2>Ringkasan materi</h2>${par(l.ringkasan_materi)}<h2>Kesimpulan</h2>${par(l.kesimpulan)}<h2>Rekomendasi</h2>${par(l.rekomendasi)}
+<h2>Kesimpulan</h2>${par(l.kesimpulan)}
+<h2>Rekomendasi tindak lanjut</h2>${par(l.rekomendasi)}
 ${l.komitmen_aktif && l.komitmen ? `<h2>Komitmen SDG/ESG</h2>${par(l.komitmen)}` : ''}
+<h2>Papan skor</h2>${pemain.length ? `<table><tr><th>#</th><th>Nama</th><th style="text-align:right">Skor</th></tr>${papan}</table>` : '<p>Tidak ada peserta.</p>'}
+<h2>Hasil per soal</h2>${soal.length ? `<table><tr><th>No</th><th>Soal</th><th style="text-align:right">Benar</th></tr>${perSoal}</table>` : '<p>Belum ada soal yang dijawab.</p>'}
 <h2>Dokumentasi dan tautan</h2>${blokTautan(l.tautan) || '<p>-</p>'}${tandaTangan(d)}`)
 }
 

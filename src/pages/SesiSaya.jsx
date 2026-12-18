@@ -19,11 +19,11 @@ function IkonTombol({ judul, onClick, warna = 'var(--toska-strong)', children })
 export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, bukaLobi }) {
   const tersimpan = s.disimpan === 'true' && s.status === 'lobby'
   const judul = s.judul || NAMA_SESI[s.game] || s.game
-  const buka = () => (tersimpan && bukaLobi ? bukaLobi(s) : pindah(selesai ? `/host/riwayat/${s.id}` : `/host/${s.id}`))
+  const buka = () => (tersimpan && bukaLobi ? bukaLobi(s) : pindah(selesai ? `/host/laporan/${s.id}` : `/host/${s.id}`))
   const mau = konfirmasi === s.id
   return (
     <li className={selesai ? 'baris-sesi' : 'sesi-jalan'}>
-      <a href={selesai ? `/host/riwayat/${s.id}` : tersimpan ? '/host' : `/host/${s.id}`} onClick={(e) => { e.preventDefault(); buka() }} className="info-sesi"
+      <a href={selesai ? `/host/laporan/${s.id}` : tersimpan ? '/host' : `/host/${s.id}`} onClick={(e) => { e.preventDefault(); buka() }} className="info-sesi"
         aria-label={selesai ? `Lihat laporan ${judul}, PIN ${s.pin}` : undefined}>
         <span className="info-teks">
           <span style={{ fontWeight: 800 }}>{judul}</span>
@@ -40,7 +40,7 @@ export function Baris({ s, selesai, konfirmasi, setKonfirmasi, hapus, sibuk, buk
         <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {!selesai && <button type="button" className="btn tekan kecil" disabled={sibuk} onClick={buka}>{tersimpan ? 'Buka lobi' : 'Lanjutkan'}</button>}
           {selesai && s.mode_jalan === 'pre_post' && <button type="button" className="btn sekunder kecil" onClick={() => pindah(`/host/evaluasi/${s.id}`)}>Evaluasi</button>}
-          {selesai && <IkonTombol judul="Lihat laporan" onClick={() => pindah(`/host/riwayat/${s.id}`)}><path d="M4 20V11M10 20V5M16 20v-8M22 20H2" /></IkonTombol>}
+          {selesai && <IkonTombol judul="Lihat laporan" onClick={() => pindah(`/host/laporan/${s.id}`)}><path d="M4 20V11M10 20V5M16 20v-8M22 20H2" /></IkonTombol>}
           {selesai && <IkonTombol judul="Dokumen" warna="var(--navy, #14284B)" onClick={() => pindah(`/host/dokumen/${s.id}`)}><path d="M14 3H6v18h12V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></IkonTombol>}
           <IkonTombol judul="Hapus" warna="var(--salah)" onClick={() => setKonfirmasi(s.id)}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></IkonTombol>
         </span>
