@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { pindah } from '../App.jsx'
-import { supabase, pesanError } from '../supabase.js'
+import { pesanError } from '../supabase.js'
 import { muatSesiLengkap, judulSesi, catatanAnalisis, htmlEvaluasi, unduhWord, cetakPdf } from '../lib/dokumen.js'
-import { unduhCsv } from '../lib/csv.js'
+import { unduhSurvei } from '../lib/csv.js'
 
 const Kartu = ({ label, nilai, ket }) => (
   <div className="kartu-pilih" style={{ cursor: 'default' }}>
@@ -25,21 +25,15 @@ export default function EvaluasiSesi({ sid }) {
   const { ev } = d
   const naik = ev.pre_rata != null && ev.post_rata != null ? ev.post_rata - ev.pre_rata : null
 
-  /** Satu baris per responden survei. Survei anonim, jadi tidak ada nama atau ID peserta. */
-  async function unduhSurvei() {
-    try {
-      const { data, error } = await supabase.rpc('get_session_survei', { p_session: sid })
-      if (error) throw error
-      const baris = (data || []).map((r) => ({ hari: r.hari, materi: r.skor?.materi, penyampaian: r.skor?.penyampaian, fasilitator: r.skor?.fasilitator, penerapan: r.skor?.penerapan, saran: r.saran }))
-      unduhCsv(`survei-${sid.slice(0, 8)}`, ['hari', 'materi', 'penyampaian', 'fasilitator', 'penerapan', 'saran'], baris)
-    } catch (e) { setErr(pesanError(e)) }
+  async function unduh() {
+    try { await unduhSurvei(sid) } catch (e) { setErr(pesanError(e)) }
   }
   return (
     <main className="host" style={{ gap: 24, maxWidth: 1040, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
         <button className="btn sekunder kecil" onClick={() => pindah('/host')}>← Ruang fasilitator</button>
         <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn sekunder kecil" onClick={unduhSurvei}>Unduh survei (CSV)</button>
+          <button className="btn sekunder kecil" onClick={unduh}>Unduh survei (CSV)</button>
           <button className="btn sekunder kecil" onClick={() => unduhWord('evaluasi-sesi', htmlEvaluasi(d))}>Unduh Word</button>
           <button className="btn tekan kecil" onClick={() => cetakPdf(htmlEvaluasi(d)) || setErr('Izinkan jendela pop-up untuk mencetak PDF.')}>Cetak PDF</button>
         </span>

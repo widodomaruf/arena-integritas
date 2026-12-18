@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pindah } from '../App.jsx'
 import { pesanError } from '../supabase.js'
+import { unduhHasilKuis, unduhSurvei } from '../lib/csv.js'
 import { muatSesiLengkap, judulSesi, htmlRencana, htmlLaporan, htmlEvaluasi, unduhWord, cetakPdf } from '../lib/dokumen.js'
 
 export default function DokumenSesi({ sid }) {
@@ -37,6 +38,14 @@ export default function DokumenSesi({ sid }) {
           </li>
         ))}
       </ul>
+      <section className="kartu-pilih" style={{ cursor: 'default', gap: 10 }} aria-label="Data mentah">
+        <span style={{ fontSize: 20, fontWeight: 800 }}>Data mentah (CSV)</span>
+        <span className="muted" style={{ fontSize: 15, fontWeight: 600 }}>Satu baris per jawaban peserta, dan satu baris per responden survei. Bisa dibuka di Excel.</span>
+        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn sekunder kecil" onClick={() => unduhHasilKuis(sid).catch((e) => setErr(pesanError(e)))}>Unduh hasil kuis (CSV)</button>
+          <button className="btn sekunder kecil" onClick={() => unduhSurvei(sid).catch((e) => setErr(pesanError(e)))}>Unduh survei (CSV)</button>
+        </span>
+      </section>
     </main>
   )
 }
